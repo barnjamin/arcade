@@ -50,15 +50,18 @@ function swimmer(kind, initial=false) {
   const radius = size*zoom;
   const dir = Math.random()<.5 ? 1 : -1;
   const spotted = level>=3 && kind===98;
-  const color = shark ? (spotted ? '#4051a6' : kind===98 ? '#b472ea' : level>1 ? '#23bfcb' : '#7183d9')
-    : heart ? '#ff4473' : ['#ff805f','#6ff1b3','#ff8dd6'][Math.floor(rand(0,3))];
+  const color = shark ? (spotted ? '#298590' : kind===98 ? '#7893ab' : '#54a6ac')
+    : heart ? '#ff4473' : ['#ff8a35','#ffcf36','#ee6c61'][Math.floor(rand(0,3))];
+  const y = rand(115+radius*.55,H-55-radius*.45);
+  const diagonal = !shark && level>=2 && Math.random()<.4;
+  const slope = diagonal ? ((y<H/2 ? H-75 : 105)-y)/(W+2*radius) : 0;
   return {kind,size,dir,shark,heart,color,spotted,striped:shark && level>1 && !spotted,
     x:initial ? rand(50,W-50) : dir>0 ? -radius : W+radius,
-    y:rand(115+radius*.55,H-55-radius*.45), speed:rand(65,125), phase:rand(0,6)};
+    y,slope,pitch:Math.atan(slope), speed:rand(65,125), phase:rand(0,6)};
 }
 function reset() {
   level = zoom = targetZoom = 1;
-  player = {x:W/2,y:H/2,size:startSize,dir:1,color:gold,shark:true};
+  player = {x:W/2,y:H/2,size:startSize,dir:1,color:'#f6ac28',shark:true,pitch:0};
   school = Array.from({length:H===600?15:25},(_,i)=>swimmer(16+i%3*4,true));
   for (const f of school) {
     if (Math.abs(f.x-player.x)<95 && Math.abs(f.y-player.y)<45) f.y -= 100;
@@ -132,6 +135,22 @@ function grow(f) {
   }
   pop = {x:p.x,y:p.y,time,text};
 }
+// Open on approach, then snap shut once the mouth touches the prey.
+function bite(hunter,prey) {
+  if (hunter.bitingUntil > time) return false;
+  const jaw = hunter.size*zoom, body = prey.size*zoom;
+  const angle = hunter.pitch;
+  const dx = (prey.x-hunter.x)*hunter.dir, dy = prey.y-hunter.y;
+  const forward = dx*Math.cos(angle)+dy*Math.sin(angle);
+  const down = dy*Math.cos(angle)-dx*Math.sin(angle);
+  const distance = Math.hypot((forward-jaw*.82)/(jaw*.21+body*.72),(down-jaw*.1)/(jaw*.17+body*.29));
+  hunter.open = Math.max(hunter.open,clamp(2.4-distance,0,1));
+  if (distance>1) return false;
+  hunter.bitingUntil = time+.26;
+  hunter.biteX = hunter.x+hunter.dir*jaw*.85*Math.cos(angle);
+  hunter.biteY = hunter.y+jaw*(.1+.85*Math.sin(angle));
+  return true;
+}
 function update(dt) {
   time += dt;
   shield -= dt;
@@ -158,26 +177,32 @@ function update(dt) {
     p.y += dy*step;
   }
   p.x = clamp(p.x,radius,W-radius);
-  p.y = clamp(p.y,65+radius*.7,H-radius*.5);
+  p.y = clamp(p.y,65+radius*.72,H-radius*.72);
+  const pitch = distance>1 ? Math.atan2(dy,Math.abs(dx))*.46 : 0;
+  p.pitch += (pitch-p.pitch)*Math.min(1,dt*10);
+  p.open = 0;
   for (const [i,f] of school.entries()) {
+    f.open = 0;
+    if(f.shark) f.pitch = .11*Math.sin(time*2+f.phase);
     f.x += dt*f.dir*f.speed;
-    f.y += dt*24*Math.sin(time*2+f.phase);
+    f.y += dt*(f.slope ? f.speed*f.slope : 24*Math.sin(time*2+f.phase));
     const r = f.size*zoom;
-    if (r < 8 || f.x < -r || f.x > W+r) {
+    if (r < 8 || f.x < -r || f.x > W+r || f.y < 56-r || f.y > H+r) {
       school[i] = swimmer(f.kind);
       continue;
     }
-    const reach = (p.size+f.size)*zoom;
-    if (Math.hypot(p.x-f.x,(p.y-f.y)*2) > reach*.82) continue;
     if (f.size>=p.size) {
-      if (shield>0) continue;
+      if (shield>0 || !bite(f,p)) continue;
       if (--lives===0) return stop('Big shark got you!');
       shield = 2;
       pop = {x:p.x,y:p.y,time,text:'Oops!'};
       continue;
     }
-    grow(f);
-    school[i] = swimmer(f.kind);
+    if (bite(p,f)) {
+      p.catch = f;
+      grow(f);
+      school[i] = swimmer(f.kind);
+    }
   }
 }
 
@@ -185,10 +210,9 @@ function oval(x,y,w,h,color) {
   c.fillStyle = color;
   c.beginPath(); c.ellipse(x,y,w,h,0,0,Math.PI*2); c.fill();
 }
-function shape(path,color,outline=false) {
+function shape(path,color) {
   const line = new Path2D(path);
   c.fillStyle = color; c.fill(line);
-  if (outline) { c.strokeStyle=ink; c.lineWidth=3; c.stroke(line); }
 }
 function label(text,x,y,size,color='white') {
   c.font = `900 ${size}px system-ui`;
@@ -196,61 +220,174 @@ function label(text,x,y,size,color='white') {
   c.fillStyle = color;
   c.fillText(text,x,y);
 }
-function drawFish(f) {
-  const s = f.size*zoom/50;
-  c.save(); c.translate(f.x,f.y); c.scale(s*f.dir,s); c.lineJoin='round';
-  if (f===player && shield>0) c.globalAlpha=.65+.3*Math.sin(time*22);
-  c.save(); c.translate(-30,0); c.scale(1+.12*Math.sin(time*10+f.x/50),1);
-  shape('M5 0 L-21 -20 Q-16 0 -21 18 Z',f.color,true);
+function shade(top,bottom,...colors) {
+  const gradient = c.createLinearGradient(0,top,0,bottom);
+  colors.forEach((color,i)=>gradient.addColorStop(i/(colors.length-1),color));
+  return gradient;
+}
+function drawShark(f,beat,gape) {
+  const bronze = f===player;
+  const dark = bronze ? '#83400e' : '#0b263d';
+  const light = bronze ? '#fff3a0' : '#bcdae4';
+  const back = shade(-24,16,light,dark,f.color,light,'#f7ffff');
+  const fin = shade(-49,0,light,dark,f.color,dark);
+  const belly = shade(0,25,'#9fb7c1','#fcffff','#aac6ce');
+  // The caudal fin swings on a narrow tail stock.
+  c.save();
+  c.translate(-66,0);
+  c.scale(.94+.15*beat,1);
+  c.rotate(beat*.09);
+  shape('M7 -4 C-4 -4 -14 -31 -37 -40 Q-22 -19 -22 -8 L-24 -6 Q-17 -4 -19 4 Q-22 17 -33 30 Q-19 26 -6 8 L8 4Z',fin);
+  shape('M6 3 Q-4 0 -12 10 L-29 27 Q-16 22 -4 7Z','#deeeee94');
   c.restore();
-  if (f.shark) {
-    shape('M-32 -3 Q-14 -11 -16 -34 Q-1 -30 7 -17 Q37 -17 50 1 Q43 17 12 18 Q-10 17 -32 4 Z',f.color,true);
-    if (f.spotted) {
-      for (let i=-12;i<20;i+=8) {
-        oval(i,-9,2.3,2.3,'#84ffed'); oval(i-4,-2,1.6,1.6,'white');
-      }
-    }
-    if (f.striped) shape('M-12 -15 L-5 0 L-5 -17 L2 -3 L3 -17 L10 -5 L11 -16 Z',ink);
-    shape('M-22 7 Q6 10 46 2 Q37 23 -2 15 Z','#ebffff');
-    shape('M13 2 Q31 6 49 0 Q35 21 13 2',ink);
-    shape('M24 5 L29 6 L27 10 Z M33 5 L39 4 L36 9 Z','white');
-    shape('M4 4 Q-7 17 -19 18 L-11 2',f.color,true);
-  } else {
-    oval(8,0,40,26,ink); oval(8,0,37,23,f.color);
-    if (f.heart) label('♥',-2,13,38);
-    else { oval(0,0,6,22,'#fff9ce'); oval(-16,0,4,16,'#fff9ce'); }
+  // Dorsal, secondary dorsal, pelvic and far pectoral fins.
+  shape('M-23 -15 Q-15 -22 -20 -49 Q-5 -47 10 -20Z M-52 -5 L-55 -15 L-36 -6Z',fin);
+  shape('M-39 7 L-46 17 L-22 10 M-18 12 L-31 26 L1 18 M28 10 Q30 30 15 44 Q40 32 46 10',dark);
+  shape('M-73 -4 C-39 -4 -15 -27 33 -23 Q66 -22 99 -4 Q103 0 92 3 L67 6 L53 17 C11 35 -24 7 -73 4Z',back);
+  shape('M-65 3 Q-24 5 -10 9 L-4 7 L1 10 L8 8 Q29 12 46 5 L48 7 Q70 0 99 -2 L94 2 L64 9 L51 18 C10 33 -22 8 -65 3',belly);
+  shape('M-47 -6 Q13 -33 56 -18 Q21 -24 -47 -6','#ffffff94');
+  if (f.spotted) {
+    for(let i=0;i<25;i++) oval(-18+i*23%75,-11+i*7%15,1.6,1.2,'#c8ffffac');
   }
-  oval(25,-6,7,7,'white'); oval(27,-6,4.8,5,ink); oval(28,-8,1.7,1.7,'white');
+  if (f.striped) {
+    for(let i=0;i<7;i++) {
+      const x = -26+i*9, y = -12-Math.min(i*2,9);
+      shape(`M${x} ${y} q4 3 4 18 l3 -19Z`,'#05183380');
+    }
+  }
+  for(let i=0;i<5;i++) {
+    const x = 25+i*4;
+    shape(`M${x} ${-7-i*.6} q5 8 0 17 q1 -10 0 -17`,'#0c1e29cc');
+  }
+  shape('M26 7 Q21 21 -20 39 Q-3 23 -2 12 Q5 4 26 7',shade(6,38,f.color,dark,'#071927'));
+  shape('M-19 38 Q2 23 18 14 Q4 26 -19 38','#abcad568');
+  // Lower jaw pivots back as it opens. The gums and teeth follow its edge.
+  const chinX = 92-8*gape, chinY = 7+28*gape;
+  shape(`M35 21 Q51 15 55 7 L${chinX} ${chinY} q-3 12 -17 9 Q46 24 35 21`,belly);
+  shape(`M54 6 Q70 7 94 1 L${chinX} ${chinY} Q67 ${chinY-2*gape} 54 6`,shade(4,chinY+4,'#240e18','#541b26','#c27173'));
+  for(let i=0;i<8;i++) {
+    const x = 59+i*4.3, y = 6-(i/7)**2*4;
+    shape(`M${x} ${y} l4.5 -.6 -3 ${2+5*gape}Z`,'#fffbea');
+    if(gape>.25) {
+      const t=(i+1)/9;
+      shape(`M${54+t*(chinX-54)} ${6+(chinY-6)*t+1} l1 -5 2 6Z`,'#fffbea');
+    }
+  }
+  oval(68,-6,4.7,4,light); oval(68,-6,3.9,3.6,'#07141c');
+  oval(69,-7,.95,.9,'white'); oval(91,-2,2,.8,dark);
+}
+function drawPrey(f,beat) {
+  const skin = shade(-32,32,'#ffe2a0',f.color,f.color,'#ffeed4');
+  shape('M-35 -12 Q-76 -9 -99 -37 Q-87 0 -99 35 Q-72 11 -35 9Z',skin);
+  shape('M-43 -12 Q-7 -51 34 -33 L62 -15 M-36 12 L-52 34 L28 23',f.color);
+  shape('M-66 0 C-4 -50 48 -43 99 -2 Q51 48 -8 27Z',skin);
+  if(f.heart) label('♥',10,20,58);
+  else {
+    shape('M-32 -18 Q-9 -2 -30 17 L-15 24 Q3 -1 -16 -24Z M20 -34 Q42 -3 18 31 L35 29 Q54 -1 37 -31Z','#183849');
+    shape('M-25 -20 Q-5 0 -23 20 M26 -33 Q47 0 25 30','#fff7da');
+    shape(`M28 2 Q9 -4 -6 ${16+beat*5} Q25 15 28 2`,'#fff3aaad');
+  }
+  oval(65,-7,11,11,'#fff3cf'); oval(66,-7,8,8,ink); oval(69,-10,2,2,'white');
+}
+function drawFish(f) {
+  const r = f.size*zoom;
+  const beat = Math.sin(time*(f.shark?6:13)+(f.phase||0));
+  const strike = clamp(((f.bitingUntil||0)-time)/.26,0,1);
+  const gape = strike ? clamp((strike-.35)*2,0,1) : f.open||0;
+  c.save();
+  c.translate(f.x,f.y);
+  c.scale(r*f.dir/100,r/100);
+  c.rotate(f.pitch||0);
+  if (f===player && shield>0) c.globalAlpha=.7+.25*Math.sin(time*22);
+  if(f.shark) {
+    c.translate(12*Math.sin(strike*Math.PI),0);
+    drawShark(f,beat,gape);
+  } else {
+    c.scale(1+beat*.04,1);
+    drawPrey(f,beat);
+  }
   c.restore();
+  const age = time-f.bitingUntil+.26;
+  if (age>=0 && age<.55) {
+    for(let i=0;i<12;i++) {
+      const x=f.biteX+Math.cos(i*7)*age*70, y=f.biteY-age*(45+i*10);
+      const bubble=(.55-age)*(3+i%5);
+      oval(x,y,bubble,bubble,'#b9f5ff55');
+      oval(x-bubble*.35,y-bubble*.4,bubble*.3,bubble*.3,'#f0ffffdf');
+    }
+  }
   if (f.size>=player.size && f!==player) {
-    const y = Math.max(72,f.y-s*24-15), x = f.x+f.dir*s*23;
-    oval(x,y,15,15,'#ee395a');
-    label('!',x,y+9,25);
+    const y = Math.max(72,f.y-r*.35-17), x = f.x+f.dir*r*.53;
+    oval(x,y,14,14,'#dc3748');
+    label('!',x,y+8,23);
   }
 }
 const sizeFormat = new Intl.NumberFormat('en',{notation:'compact',maximumFractionDigits:1});
-const sea = c.createLinearGradient(0,0,0,H);
-sea.addColorStop(0,'#41e3de'); sea.addColorStop(.38,'#088ac0'); sea.addColorStop(1,'#092752');
-function draw() {
-  c.fillStyle=sea; c.fillRect(0,0,W,H);
-  for(let i=0;i<6;i++) {
-    const x=i*205+35;
-    shape(`M${x} 0 h80 l-400 ${H} h-230 Z`,'#b6ffff10');
+// Bake the surface ripples, shafts of sunlight and branching reef once.
+function paintReef() {
+  c.fillStyle=shade(56,H,'#29b9c4','#07739a','#09547a','#053552','#031e35');
+  c.fillRect(0,0,W,H);
+  const glow=c.createRadialGradient(400,30,0,400,30,H*.85);
+  glow.addColorStop(0,'#dcfff9'); glow.addColorStop(.33,'#4ae9f35c'); glow.addColorStop(1,'#259dae00');
+  c.fillStyle=glow; c.fillRect(0,0,W,H);
+  for(let i=0;i<3300;i++) {
+    const x=rand(-40,W+40), depth=Math.random()**2;
+    const y=56+depth*100;
+    c.globalAlpha=(1-depth)**3*rand(.05,.6);
+    oval(x,y,rand(2,38),rand(.2,1.6),i%3?'#d8fffe':'#076285');
   }
-  for(let i=0;i<66;i++) {
-    const r=2+i%6, x=i*373%W, y=H-(i*157+time*r*5)%H;
-    oval(x,y,r,r,'#c8ffff32'); oval(x-1,y-r/2,1,1,'#ddffff99');
+  const ray=shade(55,H*.85,'#d8ffff','#91ebff50','#78ffff00');
+  for(let i=0;i<130;i++) {
+    const x=rand(-100,1100), width=rand(1,64);
+    c.globalAlpha=rand(.012,.06);
+    shape(`M${x} 55 h${width} L${x+(x-440)*2+width*2} ${H} h${-width*2}Z`,ray);
   }
-  for(let i=0;i<35;i++) {
-    const x=i*31;
-    oval(x,H+35,95,80+30*Math.sin(i*.47),'#063361');
-    for(let j=-1;j<=1;j++) {
-      c.save(); c.translate(x,H); c.rotate(j*.35);
-      oval(0,-27,7,35+i*37%50,i%4?'#096076':'#b55088'); c.restore();
+  c.globalAlpha=1;
+  function branch(x,y,len,a,color) {
+    const u=x+len*Math.sin(a), v=y-len*Math.cos(a);
+    c.strokeStyle=color; c.lineWidth=len*.24; c.lineCap='round';
+    c.beginPath(); c.moveTo(x,y); c.lineTo(u,v); c.stroke();
+    if(len<3) return;
+    branch(u,v,len*.74,a+rand(-.6,.6),color);
+    branch(u,v,len*.61,a+rand(-1,1),color);
+  }
+  for(let layer=0;layer<3;layer++) {
+    const color=['#09526b','#073751','#031e32'][layer];
+    for(let x=-20;x<W+40;x+=6) {
+      const y=H-125+layer*59+34*Math.sin(x*.011+layer)+rand(-7,7)-60*Math.cos(x*.00628);
+      c.fillStyle=color; c.fillRect(x,y,7,H-y+30);
+      oval(x,y,rand(10,27),rand(5,22),color);
+      if(Math.random()<.28) branch(x,y,rand(8,23),rand(-.65,.65),color);
     }
-    oval(x,H+20,56,38+i*17%22,'#071e42');
+  }
+  for(const x of [20,110,285,680,875,965]) {
+    for(let i=0;i<8;i++) branch(x,H-10,rand(15,35),rand(-1,1),['#964459','#bd6151','#207d79'][i%3]);
+  }
+  for(let i=0;i<340;i++) {
+    const x=rand(0,W);
+    oval(x,H-rand(0,12)-26*Math.cos(x*.00628),rand(3,25),rand(4,18),'#031728');
+  }
+  const reef=document.createElement('canvas');
+  reef.width=W; reef.height=H;
+  reef.getContext('2d').drawImage(canvas,0,0);
+  return reef;
+}
+const reef = paintReef();
+function draw() {
+  c.drawImage(reef,0,0);
+  for(let i=0;i<115;i++) {
+    const r=.5+i%5*.35, x=i*373%W+6*Math.sin(time+i), y=H-(i*157+time*r*7)%H;
+    oval(x,y,r,r,'#d3ffff54');
   }
   school.forEach(drawFish);
+  // Carry the catch into the closing jaws rather than erasing it on contact.
+  if (player.catch && player.bitingUntil>time+.09) {
+    const t = (player.bitingUntil-time-.09)/.17;
+    const prey = player.catch, reach = player.size*zoom*.75;
+    const x = player.x+player.dir*reach*Math.cos(player.pitch);
+    const y = player.y+reach*(.14+Math.sin(player.pitch));
+    drawFish({...prey,x:x+(prey.x-x)*t,y:y+(prey.y-y)*t,size:prey.size*t});
+  }
   drawFish(player);
   c.fillStyle='#061533bb'; c.fillRect(0,0,W,56);
   label('♥ '.repeat(lives).trim(),77,41,34,'#ff6980');
@@ -264,7 +401,7 @@ function draw() {
   if (state==='ready') {
     c.fillStyle='#061533dc'; c.fillRect(208,H/2+47,584,100);
     label('You’re the gold shark!',500,H/2+87,34,gold);
-    label('Tap or use arrows to hunt fish',500,H/2+126,28);
+    label('Aim your jaws with taps or arrows',500,H/2+126,28);
   }
 }
 let last = 0;
