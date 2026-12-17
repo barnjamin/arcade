@@ -1,18 +1,16 @@
 const spots=[
   // marker, approach point, task, mischief
-  [-5.85,2.36,3.42,-4.75,3.25,'Move the plant','Mud pies!'],
-  [-.11,1.45,-3.66,0,-2.25,'Close the hamper','Sock tornado!'],
-  [1.6,1.89,-3,1.5,-2,'Latch drawers','Spoon concert!'],
-  [3.54,2.54,-3.48,3.5,-2,'Lock the stove','Pot drum solo!'],
-  [6,1.8,-.62,5,-.5,'Clip the lid','Trash confetti!'],
-  [5.3,1.04,3.21,4,3,'Seal the paint','Finger painting!']
-].map(([x,y,z,ax,az,label,mess],i)=>{
+  [-5.85,2.36,3.42,-4.75,3.25,'Move the plant','Mud pies!',raisePlant],
+  [-.11,1.45,-3.66,0,-2.25,'Close the hamper','Sock tornado!',closeHamper],
+  [1.6,1.89,-3,1.5,-2,'Latch drawers','Spoon concert!',latchDrawers],
+  [3.54,2.54,-3.48,3.5,-2,'Lock the stove','Pot drum solo!',guardStove],
+  [6,1.8,-.62,5,-.5,'Clip the lid','Trash confetti!',clipBin],
+  [5.3,1.04,3.21,4,3,'Seal the paint','Finger painting!',sealPaint]
+].map(([x,y,z,ax,az,label,mess,secure],i)=>{
   const pin=document.createElement('button');pin.className='pin';pin.textContent='!';pin.title=label;pin.setAttribute('aria-label',label);
   $('#pins').append(pin);$('#track').append(document.createElement('b'));
-  const lock=group(x,y-.55,z+.54);lock.visible=false;
-  box(lock,teal,0,0,0,.48,.41,.23,.065);shape(lock,new T.TorusGeometry(.14,.05,8,16),cream,0,.2,0,1,1,1);ball(lock,dark,0,0,.12,.045);
   pin.onclick=()=>go(spots[i]);
-  return {mark:new T.Vector3(x,y,z),pos:new T.Vector3(ax,0,az),pin,label,mess,lock,progress:0};
+  return {mark:new T.Vector3(x,y,z),pos:new T.Vector3(ax,0,az),pin,label,mess,secure,progress:0};
 });
 const dialog=$('dialog'), keys=new Set(),remaining=()=>spots.filter(s=>!s.safe);
 let curiosity=0,playing=false,lives=3,goal=null,target=null,route=[],crawl=[],cooldown=0,delay=0,elapsed=0,muted=false,audio,notice=0;
@@ -131,7 +129,16 @@ function update(dt){
     route=[];mom.rotation.y=Math.atan2(s.mark.x-p.x,s.mark.z-p.z);
     s.progress+=dt/.99;s.pin.style.background=`conic-gradient(#12bd95 ${s.progress*360}deg,#ff5161 0)`;
     if(s.progress>=1){
-      s.safe=true;s.lock.visible=true;s.pin.textContent='✓';s.pin.className='pin safe';s.pin.disabled=true;goal=null;hud();tone(610,1340,.24);say('Babyproofed!');
+      s.safe=true;
+      s.secure(s.mark);
+      place(s.pin,s.mark);
+      s.pin.style.background='';
+      s.pin.className='pin safe';
+      s.pin.replaceChildren($('#score svg').cloneNode(true));
+      s.pin.title='Secured: '+s.label;
+      s.pin.setAttribute('aria-label',s.pin.title);
+      s.pin.disabled=true;
+      goal=null;hud();tone(610,1340,.24);say('Babyproofed!');
       if(!remaining().length)return modal('Nap time!',`All six spots safe in ${Math.ceil(elapsed)} seconds. ${lives===3?'Not a single mess!':'Time for a snack.'}`,true);
       if(target===s)choose();
     }

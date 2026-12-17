@@ -81,12 +81,40 @@ for(const [x,z,c] of [[-3.45,2.32,red],[-3.97,2.58,blue],[-3.7,2.06,yellow],[1.9
 function duck(x,y,z){const g=group(x,y,z);ball(g,yellow,0,.23,0,.34,.24,.41);ball(g,yellow,0,.53,.17,.27);ball(g,0xff7616,0,.49,.43,.17,.064,.13);for(const s of [-1,1])ball(g,dark,.135*s,.58,.395,.04);g.rotation.y=-.65;return g}
 const toy=duck(-2.37,.05,1.53);
 // Temptations around the room
-function plant(x,y,z,size){const g=group(x,y,z);g.scale.setScalar(size);cyl(g,0xff8051,0,.42,0,.54,.84);cyl(g,0xffa26b,0,.8,0,.61,.2);cyl(g,wood,0,.91,0,.51,.04);for(let i=0;i<9;i++){const branch=group(0,.93,0,g);branch.rotation.y=i*2.4;ball(branch,[green,0x239e73,0x99ce3d][i%3],.39,.48+i%3*.23,0,.23,.71,.26).rotation.z=.92-i%3*.24}}
-plant(-5.86,0,3.42,1);plant(-6.35,1.72,1.22,.48);
+function plant(x,y,z,size){const g=group(x,y,z);g.scale.setScalar(size);cyl(g,0xff8051,0,.42,0,.54,.84);cyl(g,0xffa26b,0,.8,0,.61,.2);cyl(g,wood,0,.91,0,.51,.04);for(let i=0;i<9;i++){const branch=group(0,.93,0,g);branch.rotation.y=i*2.4;ball(branch,[green,0x239e73,0x99ce3d][i%3],.39,.48+i%3*.23,0,.23,.71,.26).rotation.z=.92-i%3*.24}return g}
+const pot=plant(-5.86,0,3.42,1);plant(-6.35,1.72,1.22,.48);
 const bin=group(6,0,-.62);cyl(bin,0x65b3c5,0,.67,0,.62,1.34);cyl(bin,dark,0,1.36,0,.68,.14);cyl(bin,0x4391ac,0,1.44,0,.57,.05);box(bin,cream,0,1.54,0,.38,.13,.14,.04);
 const paints=group(5.32,0,3.21);
-for(const [x,z,c] of [[-.41,.12,pink],[.34,-.27,blue],[.46,.52,yellow]]){cyl(paints,cream,x,.36,z,.39,.72);cyl(paints,c,x,.4,z,.4,.42);cyl(paints,c,x,.72,z,.35,.025)}
-const basket=group(-.11,0,-3.66);box(basket,0xe18a39,0,.45,0,1.27,.9,1.18,.13);box(basket,yellow,0,.87,0,1.39,.18,1.27,.07);for(let i=0;i<4;i++)ball(basket,[pink,blue,cream,green][i],i%2-.5,1,i<2?.25:-.25,.33);
+const cans=[[-.41,.12,pink],[.34,-.27,blue],[.46,.52,yellow]];
+for(const [x,z,c] of cans){cyl(paints,cream,x,.36,z,.39,.72);cyl(paints,c,x,.4,z,.4,.42);cyl(paints,c,x,.72,z,.35,.025)}
+const basket=group(-.11,0,-3.66);box(basket,0xe18a39,0,.45,0,1.27,.9,1.18,.13);box(basket,yellow,0,.87,0,1.39,.18,1.27,.07);const laundry=group(0,0,0,basket);
+for(let i=0;i<4;i++)ball(laundry,[pink,blue,cream,green][i],i%2-.5,1,i<2?.25:-.25,.33);
+function raisePlant(mark){
+  B(wood,-5.86,.69,3.42,1.19,1.38,1.19,.1);
+  B(cream,-5.86,1.39,3.42,1.38,.15,1.38,.06);
+  pot.position.y=1.46;
+  mark.y+=1.46;
+}
+function closeHamper(){
+  laundry.visible=false;
+  box(basket,cream,0,1,0,1.42,.19,1.31,.08);
+  box(basket,wood,0,1.13,0,.46,.12,.16,.04);
+}
+function latchDrawers(){
+  B(cream,1.66,.79,-2.65,.24,1.36,.12,.04);
+  for(const y of [.3,1.3])B(teal,1.66,y,-2.55,.41,.26,.1,.04);
+}
+function guardStove(){
+  B(0x648299,3.43,1.85,-2.84,1.84,.57,.1,.04);
+  B(cream,3.43,2.15,-2.84,1.89,.1,.14,.04);
+}
+function clipBin(){
+  box(bin,yellow,0,1.63,0,.24,.13,1.47,.04);
+  for(const z of [-.68,.68])box(bin,yellow,0,1.37,z,.24,.56,.13,.04);
+}
+function sealPaint(){
+  for(const [x,z] of cans)cyl(paints,cream,x,.77,z,.41,.12);
+}
 // Characters face local +Z
 const skin=0xffb37e,hair=0x492936;
 function head(g,baby){
