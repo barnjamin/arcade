@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chomp Reef • Arcade</title>
+<style>
+  * { box-sizing:border-box }
+  body { margin:0; background:#061533; color:#efffff; font: bold 16px system-ui,sans-serif }
+  main { width:min(1080px,96vw,145dvh); margin:2vh auto }
+  header,footer { display:flex; align-items:center; justify-content:space-between; gap:8px }
+  h1 { margin:0; font:italic 1000 clamp(20px,5vw,38px) Arial; letter-spacing:-1px; text-shadow:0 3px #125688 }
+  em { color:#59f9dc }
+  button,a { font:inherit; font-size:14px; color:inherit; background:#112e53; border:1px solid #467398; padding:8px 12px; border-radius:18px; text-decoration:none; cursor:pointer }
+  button:hover,a:hover { background:#165589 }
+  section { position:relative; margin:12px 0; border-radius:20px; overflow:hidden; box-shadow:0 5px #102e58 }
+  canvas { display:block; width:100%; touch-action:none; cursor:crosshair }
+  aside:not([hidden]) { position:absolute; inset:0; background:#021731aa; display:grid; place-content:center; text-align:center }
+  h2 { font-size:clamp(22px,5vw,46px); margin:0 0 12px }
+  #again { background:#ffda45; color:#061533; font-size:18px }
+  footer { flex-wrap:wrap; color:#b9d9f6; font-size:clamp(13px,2vw,16px) }
+  b { color:#ffda45 }
+</style>
+<main>
+  <header><a href="./index.html">‹ Arcade</a><h1>CHOMP <em>REEF</em></h1><button id="pause">Pause</button></header>
+  <section>
+    <canvas width="1000" height="600" aria-label="Swim as the gold shark. Eat smaller fish and sharks. Avoid sharks marked with an exclamation point."></canvas>
+    <aside hidden><h2></h2><button id="again">Play again</button></aside>
+  </section>
+  <footer><span>Swim: arrows, WASD, or drag</span><span>Grow until you can eat the <b>biggest shark!</b></span></footer>
+</main>
+<script>
+'use strict';
+const canvas = document.querySelector('canvas'), c = canvas.getContext('2d');
+const pause = document.querySelector('#pause'), panel = document.querySelector('aside');
+const again = document.querySelector('#again'), keys = new Set();
+const W = 1000, H = matchMedia('(max-width:650px) and (orientation:portrait)').matches ? 1250 : 600;
+canvas.height = H;
+const rand = (a,b) => a + Math.random()*(b-a);
+const clamp = (v,a,b) => Math.max(a,Math.min(b,v));
+const ink = '#082248', gold = '#ffcf38', boss = 98;
+let player, school, lives, state, target, time, shield, pop;
+
+function swimmer(size, initial=false) {
+  const dir = Math.random()<.5 ? 1 : -1;
+  const shark = size >= 48;
+  return {size, dir, shark, x:initial ? rand(50,W-50) : dir>0 ? -size : W+size,
+    y:rand(shark ? 160 : 100,H-80), speed:rand(65,125), phase:rand(0,6),
+    color:shark ? (size===boss ? '#b472ea' : '#7183d9') : ['#ff805f','#6ff1b3','#ff8dd6'][Math.floor(rand(0,3))]};
+}
+function reset() {
+  player = {x:W/2,y:H/2,size:34,dir:1,color:gold,shark:true};
+  school = Array.from({length:H===600?15:25},(_,i)=>swimmer(16+i%3*4,true));
+  for (const f of school) {
+    if (Math.abs(f.x-player.x)<95 && Math.abs(f.y-player.y)<45) f.y -= 100;
+  }
+  school.push({...swimmer(48),x:125,y:170,dir:1},swimmer(63),swimmer(80),
+    {...swimmer(boss),x:845,y:175,dir:-1});
+  time = shield = 0;
+  lives = 3;
+  target = pop = null;
+  state = 'ready';
+  panel.hidden = true;
+  pause.disabled = false;
+  pause.textContent = 'Pause';
+  draw();
+}
+function stop(message, paused=false) {
+  state = paused ? 'paused' : 'over';
+  keys.clear();
+  target = null;
+  panel.querySelector('h2').textContent = message;
+  panel.hidden = false;
+  again.textContent = paused ? 'Resume' : 'Play again';
+  pause.textContent = paused ? 'Resume' : 'Pause';
+  pause.disabled = !paused;
+  again.focus();
+}
+function toggle() {
+  if (state==='paused') {
+    state = time ? 'play' : 'ready';
+    panel.hidden = true;
+    pause.textContent = 'Pause';
+  } else if (state!=='over') stop('Paused',true);
+}
+pause.onclick = toggle;
+again.onclick = () => state==='over' ? reset() : toggle();
+window.onblur = () => { if (state==='play') toggle(); };
+window.onkeydown = e => {
+  const k = e.key.toLowerCase();
+  if (k==='p' && !e.repeat) toggle();
+  if (!panel.hidden || !['arrowleft','arrowright','arrowup','arrowdown','a','d','w','s'].includes(k)) return;
+  e.preventDefault();
+  keys.add(k);
+  target = null;
+  state = 'play';
+};
+window.onkeyup = e => keys.delete(e.key.toLowerCase());
+canvas.onpointerdown = e => {
+  canvas.setPointerCapture(e.pointerId);
+  canvas.onpointermove(e);
+};
+canvas.onpointermove = e => {
+  if (!panel.hidden || !canvas.hasPointerCapture(e.pointerId)) return;
+  const r = canvas.getBoundingClientRect();
+  target = {x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height};
+  state = 'play';
+};
+function update(dt) {
+  time += dt;
+  shield -= dt;
+  const down = (a,b) => keys.has(a)||keys.has(b);
+  const p = player;
+  const dx = target ? target.x-p.x : down('d','arrowright')-down('a','arrowleft');
+  const dy = target ? target.y-p.y : down('s','arrowdown')-down('w','arrowup');
+  const distance = Math.hypot(dx,dy);
+  if (distance) {
+    const step = Math.min(310*dt/distance,target ? 1 : Infinity);
+    if (dx) p.dir = Math.sign(dx);
+    p.x = clamp(p.x+dx*step,p.size,W-p.size);
+    p.y = clamp(p.y+dy*step,65+p.size*.65,H-p.size*.5);
+  }
+  for (const [i,f] of school.entries()) {
+    f.x += dt*f.dir*f.speed;
+    f.y += dt*24*Math.sin(time*2+f.phase);
+    if (f.x < -f.size || f.x > W+f.size) {
+      school[i] = swimmer(f.size);
+      continue;
+    }
+    const reach = p.size+f.size;
+    if (Math.hypot(p.x-f.x,(p.y-f.y)*2) > reach*.82) continue;
+    if (f.size>=p.size) {
+      if (shield>0) continue;
+      if (--lives===0) return stop('Big shark got you!');
+      shield = 2;
+      pop = {x:p.x,y:p.y,time,text:'Oops!'};
+      continue;
+    }
+    if (f.size===boss) return stop('You rule the reef!');
+    p.size = Math.min(110,p.size+(f.shark?8:3));
+    pop = {x:p.x,y:p.y,time,text:f.shark?'GULP!':'CHOMP!'};
+    school[i] = swimmer(f.size);
+  }
+}
+
+function oval(x,y,w,h,color) {
+  c.fillStyle = color;
+  c.beginPath(); c.ellipse(x,y,w,h,0,0,Math.PI*2); c.fill();
+}
+function shape(path,color,outline=false) {
+  const line = new Path2D(path);
+  c.fillStyle = color; c.fill(line);
+  if (outline) { c.strokeStyle=ink; c.lineWidth=3; c.stroke(line); }
+}
+function label(text,x,y,size,color='white') {
+  c.font = `900 ${size}px system-ui`;
+  c.textAlign = 'center';
+  c.fillStyle = color;
+  c.fillText(text,x,y);
+}
+function drawFish(f) {
+  const s = f.size/50;
+  c.save(); c.translate(f.x,f.y); c.scale(s*f.dir,s); c.lineJoin='round';
+  if (f===player && shield>0) c.globalAlpha=.65+.3*Math.sin(time*22);
+  c.save(); c.translate(-30,0); c.scale(1+.12*Math.sin(time*10+f.x/50),1);
+  shape('M5 0 L-21 -20 Q-16 0 -21 18 Z',f.color,true);
+  c.restore();
+  if (f.shark) {
+    shape('M-32 -3 Q-14 -11 -16 -34 Q-1 -30 7 -17 Q37 -17 50 1 Q43 17 12 18 Q-10 17 -32 4 Z',f.color,true);
+    shape('M-22 7 Q6 10 46 2 Q37 23 -2 15 Z','#ebffff');
+    shape('M13 2 Q31 6 49 0 Q35 21 13 2',ink);
+    shape('M24 5 L29 6 L27 10 Z M33 5 L39 4 L36 9 Z','white');
+    shape('M4 4 Q-7 17 -19 18 L-11 2',f.color,true);
+  } else {
+    oval(8,0,40,26,ink); oval(8,0,37,23,f.color);
+    oval(0,0,6,22,'#fff9ce'); oval(-16,0,4,16,'#fff9ce');
+  }
+  oval(25,-6,7,7,'white'); oval(27,-6,4.8,5,ink); oval(28,-8,1.7,1.7,'white');
+  c.restore();
+  if (f.size>=player.size && f!==player) {
+    const y = f.y-f.size*.48-15;
+    oval(f.x+f.dir*f.size*.46,y,15,15,'#ee395a');
+    label('!',f.x+f.dir*f.size*.46,y+9,25);
+  }
+}
+const sea = c.createLinearGradient(0,0,0,H);
+sea.addColorStop(0,'#41e3de'); sea.addColorStop(.38,'#088ac0'); sea.addColorStop(1,'#092752');
+function draw() {
+  c.fillStyle=sea; c.fillRect(0,0,W,H);
+  for(let i=0;i<6;i++) {
+    const x=i*205+35;
+    shape(`M${x} 0 h80 l-400 ${H} h-230 Z`,'#b6ffff10');
+  }
+  for(let i=0;i<66;i++) {
+    const r=2+i%6, x=i*373%W, y=H-(i*157+time*r*5)%H;
+    oval(x,y,r,r,'#c8ffff32'); oval(x-1,y-r/2,1,1,'#ddffff99');
+  }
+  for(let i=0;i<35;i++) {
+    const x=i*31;
+    oval(x,H+35,95,80+30*Math.sin(i*.47),'#063361');
+    for(let j=-1;j<=1;j++) {
+      c.save(); c.translate(x,H); c.rotate(j*.35);
+      oval(0,-27,7,35+i*37%50,i%4?'#096076':'#b55088'); c.restore();
+    }
+    oval(x,H+20,56,38+i*17%22,'#071e42');
+  }
+  school.forEach(drawFish);
+  drawFish(player);
+  c.fillStyle='#061533bb'; c.fillRect(0,0,W,56);
+  label('♥ '.repeat(lives).trim(),77,41,34,'#ff6980');
+  label('SIZE',225,37,24);
+  c.fillStyle=ink; c.fillRect(270,19,395,18);
+  c.fillStyle=gold; c.fillRect(270,19,395*player.size/110,18);
+  label('!  =  TOO BIG',834,38,28,'#ffccd3');
+  if (pop && time-pop.time<.65) label(pop.text,clamp(pop.x,90,W-90),pop.y-35-75*(time-pop.time),32,gold);
+  if (state==='ready') {
+    c.fillStyle='#061533dc'; c.fillRect(208,H/2+47,584,100);
+    label('You’re the gold shark!',500,H/2+87,34,gold);
+    label('Tap or use arrows to hunt fish',500,H/2+126,28);
+  }
+}
+let last = 0;
+function frame(now) {
+  if (state==='play') {
+    update(Math.min((now-last)/1000,.04));
+    draw();
+  }
+  last = now;
+  requestAnimationFrame(frame);
+}
+reset();
+requestAnimationFrame(frame);
+</script>
+</html>
