@@ -50,3 +50,13 @@ body.game:has(.arcade-shell) {
   overflow: auto;
   justify-content: safe center;
 }
+.byline {
+  display: block;
+  font: 400 18px/1 var(--pixel);
+  text-transform: none;
+  color: #c7c9ef;
+}
+.lobby .byline {
+  font-size: clamp(17px, 9cqi, 24px);
+  margin-bottom: .5em;
+}
