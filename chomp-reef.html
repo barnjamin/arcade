@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Chomp Reef • Arcade</title>
+<title>Chomp Reef • Backyard Boys Club</title>
 <style>
   * { box-sizing:border-box }
   body { margin:0; background:#061533; color:#efffff; font: bold 16px system-ui,sans-serif }
@@ -20,8 +20,10 @@
   footer { flex-wrap:wrap; color:#b9d9f6; font-size:clamp(13px,2vw,16px) }
   b { color:#ffda45 }
 </style>
+<link rel="stylesheet" href="club.css">
+<body class="game reef">
 <main>
-  <header><a href="./index.html">‹ Arcade</a><h1>CHOMP <em>REEF</em></h1><button id="pause">Pause</button></header>
+  <header><a class="back-link" href="./index.html">&larr; Arcade</a><h1>CHOMP <em>REEF</em></h1><button id="pause">Pause</button></header>
   <section>
     <canvas width="1000" height="600" aria-label="Swim as the gold shark. Eat smaller fish and sharks. Avoid sharks marked with an exclamation point."></canvas>
     <aside hidden><h2></h2><button id="again">Play again</button></aside>

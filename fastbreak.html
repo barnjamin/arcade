@@ -1,9 +1,11 @@
 <!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fastbreak • 5 on 5</title>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fastbreak • Backyard Boys Club</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#0b101b;color:#f4f6ff;font:15px system-ui,sans-serif}main{width:min(1100px,97vw,128vh);margin:1.5vh auto}header,footer,section,nav{display:flex;align-items:center;justify-content:space-between;gap:10px}h1{font:italic 1000 25px Arial;letter-spacing:-1.5px;margin:0}i,b{color:#57efd6}small{color:#aab8ce;font:bold 11px monospace;letter-spacing:2px}button,kbd{border:1px solid #394458;background:#1a2436;color:inherit;border-radius:6px;font:bold 13px system-ui;padding:7px 12px}button{cursor:pointer}button:hover,button.on{background:#57efd6;color:#081521}canvas{display:block;width:100%;border-radius:12px;margin:12px 0;background:#172134}footer{flex-wrap:wrap;font-size:13px;color:#c2cce0}kbd{padding:3px 6px;color:white}p{color:#aab8ce;text-align:center;font-size:14px} @media(max-width:700px){small{display:none}button{padding:5px}h1{font-size:19px}}
-</style><main>
-<header><section><h1>FAST<i>BREAK</i></h1><small> / 5 ON 5</small></section><nav><button id="coach">Watch AI</button><button id="pause">Pause</button><button id="reset">New game</button></nav></header>
+</style>
+<link rel="stylesheet" href="club.css"><body class="game ball">
+<main>
+<header><a class="back-link" href="./index.html">&larr; Arcade</a><section><h1>FAST<i>BREAK</i></h1><small> / 5 ON 5</small></section><nav><button id="coach">Watch AI</button><button id="pause">Pause</button><button id="reset">New game</button></nav></header>
 <canvas width="1100" height="710" aria-label="Full court basketball. You control the marked teal player, attacking right."></canvas>
 <footer><span><kbd>WASD</kbd> / <kbd>↑←↓→</kbd> Move</span><span><kbd>Shift</kbd> Sprint</span><span><kbd>1–5</kbd> Pass / select</span><span><kbd>E</kbd> Quick pass / switch</span><span><kbd>Space</kbd> Shoot / steal</span><span><kbd>P</kbd> Pause</span></footer>
 <p id="tip"></p></main>

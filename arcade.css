@@ -1,0 +1,116 @@
+.lobby {
+  margin: 0;
+  background: var(--night);
+  color: white;
+  font-family: var(--pixel);
+  text-align: center;
+  text-transform: uppercase;
+}
+main {
+  --scene: min(100vw, 137vh, 1500px);
+  position: relative;
+  isolation: isolate;
+  padding: calc(.298 * var(--scene)) 0 5rem;
+}
+main::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: var(--scene);
+  aspect-ratio: 3/2;
+  background: linear-gradient(transparent 38%, #02072699 55%, var(--night) 85%),
+              url("assets/treehouse.webp") center / cover;
+  mask-image: linear-gradient(90deg, transparent, black 11% 89%, transparent);
+}
+h1 {
+  font: 400 clamp(64px, 7vw, 108px)/.78 var(--pixel);
+  margin: 0;
+  color: var(--gold);
+  letter-spacing: .025em;
+  text-shadow: 0 .045em #d97823, 0 .08em #51214b, 0 0 .19em #ff9a30, 0 0 .38em #13051e;
+}
+.subtitle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .55em;
+  margin: .45em auto .85em;
+  font-size: clamp(27px, 3vw, 42px);
+  line-height: 1;
+  letter-spacing: .25em;
+  text-indent: .25em;
+}
+.subtitle::before, .subtitle::after {
+  content: "";
+  width: 2.1em;
+  height: .12em;
+  background: #b58aff;
+  box-shadow: 0 -.2em #784be2, 0 .2em #784be2;
+}
+nav {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  width: min(94%, 1160px);
+  margin: auto;
+  gap: clamp(12px, 1.6vw, 24px);
+}
+nav a {
+  container-type: inline-size;
+  background: #06082b;
+  border: 3px solid var(--accent);
+  border-radius: 13px;
+  box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 22%, transparent);
+  color: inherit;
+  text-decoration: none;
+  overflow: hidden;
+}
+.cover {
+  aspect-ratio: 3/2;
+  background: var(--art, url("assets/games.webp")) center / cover;
+}
+/* The original four covers share a two-by-two sheet. */
+:is(.plant,.tank,.ball,.reef) .cover { background-size: 200% 200% }
+.plant .cover { background-position: left top }
+.tank .cover { background-position: right top }
+.ball .cover { background-position: left bottom }
+.reef .cover { background-position: right bottom }
+h2 {
+  margin: .32em 0 .24em;
+  font: 400 14cqi/1 var(--pixel);
+}
+strong {
+  display: inline-flex;
+  align-items: center;
+  gap: .36em;
+  border: 2px solid;
+  border-radius: 5px;
+  color: var(--accent);
+  font: 400 clamp(18px, 11cqi, 30px)/1 var(--pixel);
+  padding: .06em .55em .1em;
+  margin-bottom: .56em;
+}
+strong::before {
+  content: "";
+  border: .25em solid transparent;
+  border-left: .4em solid;
+  border-right: 0;
+}
+nav a:is(:hover,:focus-visible) strong {
+  color: var(--night);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  nav a { transition: transform .16s }
+  nav a:is(:hover,:focus-visible) { transform: translateY(-5px) }
+}
+@media (max-width: 850px) {
+  main { --scene: 100vw; padding-top: 34vw }
+  main::before { mask-image: none }
+  h1 { font-size: min(17vw, 96px) }
+  h1 span { display: block }
+  nav { grid-template-columns: repeat(2, 1fr); max-width: 610px }
+}

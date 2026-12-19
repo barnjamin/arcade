@@ -1,0 +1,52 @@
+@font-face {
+  font-family: Jersey;
+  src: url("assets/jersey.ttf") format("truetype");
+  font-display: swap;
+}
+:root {
+  --night: #020726;
+  --gold: #fff27a;
+  --pixel: Jersey, monospace;
+}
+.plant { --accent: #71ff74 }
+.tank  { --accent: #ff64d8 }
+.ball  { --accent: #ffca49 }
+.reef  { --accent: #54edff }
+
+body.game {
+  background: linear-gradient(#020726da, var(--night) 85%),
+              var(--night) url("assets/treehouse.webp") center top / cover;
+}
+.game header, .game .brand-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.game .title-badge, .game h1, .game h1 :is(em,i) {
+  font: 400 clamp(21px, 4vw, 30px)/1 var(--pixel);
+  color: var(--accent);
+  letter-spacing: .03em;
+  text-shadow: 0 2px #070625;
+}
+.game .back-link, .game header button, .game .topbar button {
+  display: inline-block;
+  background: #0b133a;
+  border: 1px solid #676fa7;
+  border-radius: 3px;
+  color: white;
+  padding: 5px 8px;
+  font: 400 18px/1 var(--pixel);
+  text-decoration: none;
+  text-transform: uppercase;
+}
+.game .back-link { color: var(--gold); border-color: currentColor }
+.game :is(header,.topbar) :is(a,button):is(:hover,:focus-visible,.active,.on) {
+  color: var(--night);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+body.game:has(.arcade-shell) {
+  overflow: auto;
+  justify-content: safe center;
+}
