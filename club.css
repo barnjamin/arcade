@@ -13,7 +13,20 @@
 .ball  { --accent: #ffca49 }
 .reef  { --accent: #54edff }
 
+html:has(> body.game) {
+  background: var(--night);
+}
 body.game {
+  background: transparent;
+  isolation: isolate;
+}
+/* Keep the scene aligned to the viewport regardless of game height. */
+body.game::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
   background: linear-gradient(#020726da, var(--night) 85%),
               var(--night) url("assets/treehouse.webp") center top / cover;
 }
