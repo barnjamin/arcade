@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sky Stack • Backyard Boys Club</title>
+  <style>
+    * { box-sizing:border-box }
+    body { margin:0; color:white; font:15px system-ui,sans-serif }
+    main { width:min(96%, 560px, max(304px, 95dvh - 188px)); margin:12px auto }
+    header { justify-content:space-between; margin-bottom:10px }
+    h1, h2, p { margin:0 }
+    h1, h2, button, .hud { text-transform:uppercase; text-align:center }
+    button { cursor:pointer; touch-action:manipulation }
+    :focus-visible { outline:3px solid white; outline-offset:2px }
+    .board { position:relative; border:2px solid #8977d7; border-radius:9px; overflow:hidden; touch-action:manipulation }
+    canvas { display:block; width:100%; image-rendering:pixelated; cursor:pointer }
+    .hud { display:flex; justify-content:space-between; background:#090d35; padding:5px 5%; font:20px/1 var(--pixel); color:#c7c9ef }
+    b { display:block; font:30px/1 var(--pixel); color:white }
+    b { text-transform:none }
+    #height, h2 { color:var(--accent) }
+    #feedback { position:absolute; top:calc(37px + 35%); width:100%; text-align:center; font:28px var(--pixel); text-shadow:2px 2px #120e44; pointer-events:none }
+    #historyButton:disabled { opacity:.55; cursor:default }
+    #result { position:absolute; inset:50% 10% auto; transform:translateY(-50%); background:#080c35f5; padding:16px; border:2px solid var(--accent); text-align:center }
+    h2 { font:36px/1 var(--pixel) }
+    #action { width:100%; background:var(--accent); color:var(--night); border:0; border-bottom:4px solid #149c98; font:28px var(--pixel); padding:6px; border-radius:5px; margin:9px 0 }
+    #action:active { transform:translateY(2px) }
+    p { text-align:center; line-height:1.4; color:#d7d9ff }
+    dialog { background:#0a103d; color:white; width:min(92%,380px); border:2px solid var(--accent); max-height:75dvh }
+    dialog::backdrop { background:#020726bd }
+    li { display:flex; justify-content:space-between; padding:8px; border-bottom:1px solid #505483 }
+    ol { padding:0 }
+    #warning { color:#ffbb8f }
+    @media(max-height:540px) and (orientation:landscape) {
+      main { width:min(96%, 680px); display:grid; grid-template-columns:min(48%, 85dvh) 1fr; gap:10px; align-content:center }
+      .board { grid-area:1/1/5/2 }
+    }
+  </style>
+  <link rel="stylesheet" href="club.css">
+</head>
+<body class="game stack">
+  <main>
+    <header>
+      <a class="back-link" href="./index.html">&larr; Arcade</a>
+      <div><h1>Sky Stack</h1><span class="byline">by the Club</span></div>
+      <button id="historyButton">Rounds</button>
+    </header>
+    <section class="board" aria-label="Tower">
+      <div class="hud">
+        <div>Time<b id="clock">0:30</b></div>
+        <div>Height<b id="height">0 m</b></div>
+        <div>Best<b id="best">0 m</b></div>
+      </div>
+      <canvas width="240" height="240">Drop blocks onto the tower.</canvas>
+      <div id="feedback"></div>
+      <div id="result" hidden role="status"></div>
+    </section>
+    <button id="action">Start round</button>
+    <p>Tap or press Space to drop. Gain 3 m per floor.<br>Overhangs break off. Misses shrink your block.</p>
+    <p id="warning" hidden>Browser storage unavailable. Scores last until you leave.</p>
+    <dialog>
+      <header><h2>Rounds</h2><form method="dialog"><button>Close</button></form></header>
+      <p id="summary"></p>
+      <ol></ol>
+    </dialog>
+  </main>
+  <script src="sky-stack.js"></script>
+</body>
+</html>

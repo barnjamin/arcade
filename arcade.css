@@ -79,6 +79,9 @@ nav a {
 .reef .cover { background-position: right bottom }
 .firefly { --art: url("assets/firefly-catcher.webp") }
 .racers { --art: url("assets/type-racers.webp") }
+.stack { --art: url("assets/sky-stack.webp") }
+.teeter { --art: url("assets/teeter-tower.webp") }
+.teeter h2 { font-size: 12cqi }
 .firefly h2 { font-size: 12cqi }
 h2 {
   margin: .32em 0 .24em;

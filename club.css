@@ -14,6 +14,8 @@
 .reef  { --accent: #54edff }
 .firefly { --accent: #caff47 }
 .racers { --accent: #ff6379 }
+.stack { --accent: #58ffca }
+.teeter { --accent: #c59aff }
 
 html:has(> body.game) {
   background: var(--night);
