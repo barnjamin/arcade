@@ -46,5 +46,11 @@ function restart() {
   reset.textContent = 'Restart';
   start();
 }
-reset.onclick = mode.onchange = restart;
+reset.onclick = restart;
+for (const select of document.querySelectorAll('.stats select')) {
+  select.onchange = () => {
+    select.blur();
+    restart();
+  };
+}
 restart();

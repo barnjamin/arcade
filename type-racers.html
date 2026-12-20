@@ -6,26 +6,60 @@
   <title>Type Racers • Backyard Boys Club</title>
   <link rel="stylesheet" href="typing.css">
   <style>
-    .scene { background: url('assets/sunset.webp') center top / 100% auto }
-    .road { position: absolute; inset: 40% 0 0; background: #292545; border-block: .8cqw solid #ff7567 }
+    .actions { display: flex; gap: 6px; align-items: center }
+    #next-track { color: var(--night); background: var(--accent); border-color: var(--accent) }
+    #next-track:is(:hover,:focus-visible) { background: var(--gold); border-color: var(--gold) }
+    #next-track[hidden] { display: none }
+    .stats { flex-wrap: wrap; gap: 6px 10px }
+    .picks, .readout { display: flex; align-items: center; gap: 8px; flex-wrap: wrap }
+    .readout { gap: 10px; margin-left: auto }
+    .stats select { max-width: 100% }
+    .scene {
+      background: var(--sky, url('assets/sunset.webp') center top / 100% auto);
+      border-color: var(--curb, var(--accent));
+    }
+    .road {
+      position: absolute; inset: 40% 0 0;
+      background: var(--road, #292545);
+      border-block: .8cqw solid var(--curb, #ff7567);
+    }
     .road::after {
-      content: ''; position: absolute; inset: 0 3% 0 auto; width: 4%;
+      content: ''; position: absolute; inset: 0 3% 0 auto; width: 4%; z-index: 1;
       background: repeating-conic-gradient(white 0 25%, #111 25% 50%) 0 0 / 4cqw 4cqw;
     }
+    .markers { position: absolute; inset: 0; pointer-events: none }
+    .marker {
+      position: absolute; top: 0; bottom: 0; width: .7cqw;
+      background: repeating-linear-gradient(to bottom, #ffffff88 0 12%, transparent 12% 24%);
+    }
     .lane { position: relative; height: 33.333% }
-    .lane + .lane { border-top: .45cqw dashed #807ca6 }
-    .lane:nth-child(2) { background: #522343 }
-    img { position: absolute; z-index: 1; bottom: 7%; left: 1%; width: 13% }
+    .lane + .lane::before {
+      content: ''; position: absolute; left: 0; right: 0; top: -.25cqw; height: .45cqw;
+      background: repeating-linear-gradient(to right, var(--dash, #807ca6) 0 3.2cqw, transparent 3.2cqw 6.4cqw);
+      background-position: var(--scroll, 0cqw) 0;
+    }
+    .lane:nth-child(2) { background: var(--player-lane, #522343) }
+    img { position: absolute; z-index: 2; bottom: 7%; left: 1%; width: 13% }
     #player { transition: left .16s ease-out }
     #player.turbo { filter: drop-shadow(-1cqw 0 #ff7523) drop-shadow(-1cqw 0 #ffea59) }
     @media (prefers-reduced-motion: reduce) { #player { transition: none } }
     #word {
       position: absolute; top: 4%; left: 50%; transform: translateX(-50%);
-      background: #070924ee; padding: 0 3cqw; border: .5cqw solid white;
-      font: 15cqw/1 var(--pixel); letter-spacing: .05em;
+      max-width: 94%; white-space: nowrap;
+      background: #070924ee; padding: .2cqw 2.8cqw; border: .5cqw solid white;
+      font: var(--word-size, 14.5cqw)/1 var(--pixel); letter-spacing: .04em;
     }
     #done { color: #78ff92 }
     #next { color: var(--accent); text-decoration: underline; text-underline-offset: .03em }
+    #track-info {
+      margin: 6px 0 2px;
+      font: 13px/1.3 system-ui, sans-serif;
+      color: #c7c9ef;
+    }
+    @media (max-width: 520px) {
+      .picks { width: 100%; justify-content: space-between }
+      .readout { width: 100%; justify-content: space-between; margin-left: 0 }
+    }
   </style>
   <link rel="stylesheet" href="club.css">
 </head>
@@ -33,19 +67,30 @@
   <header>
     <a class="back-link" href="./index.html">&larr; Arcade</a>
     <div><h1>Type Racers</h1><span class="byline">by the Club</span></div>
-    <button id="reset">Restart</button>
+    <div class="actions">
+      <button id="next-track" hidden>Next Track</button>
+      <button id="reset">Restart</button>
+    </div>
   </header>
   <div class="stats">
-    <select aria-label="Rival speed">
-      <option value="5">Rookie</option>
-      <option value="15">Speedy</option>
-      <option value="30">Pro</option>
-    </select>
-    <span id="speed"></span><span id="accuracy"></span>
+    <div class="picks">
+      <select id="speed-mode" aria-label="Rival speed">
+        <option value="5">Rookie</option>
+        <option value="15">Speedy</option>
+        <option value="30">Pro</option>
+      </select>
+      <select id="track" aria-label="Race track"></select>
+    </div>
+    <div class="readout">
+      <span id="lap"></span>
+      <span id="speed"></span>
+      <span id="accuracy"></span>
+    </div>
   </div>
   <div class="scene">
     <div id="word"><span id="done"></span><span id="next"></span><span id="rest"></span></div>
     <div class="road">
+      <div class="markers" id="markers"></div>
       <div class="lane"><img src="assets/kart-blue.webp" alt="Blue rival"></div>
       <div class="lane"><img id="player" src="assets/kart-red.webp" alt="Your red kart"></div>
       <div class="lane"><img src="assets/kart-purple.webp" alt="Purple rival"></div>
@@ -53,25 +98,126 @@
   </div>
   <div id="message" role="status"></div>
   <div id="keys"></div>
-  <p>You’re the red kart. Type or tap the words without spaces. Each perfect word gives you a turbo boost. Keep going until you cross the line!</p>
+  <div id="track-info"></div>
+  <p>You’re the red kart. Pick any track and rival speed, then type or tap the words without spaces. Longer tracks bring longer words, and perfect words give bigger turbo boosts!</p>
   <script>
-    const words = 'FAST ROAD RACE KART DASH ZOOM TURN JUMP HILL DIRT TIRE FLAG GOAL RUSH RAMP WIND STAR MOON TREE ROCK FROG DUCK BOAT FISH FIRE WAVE KITE BIRD POND BLUE GOLD PINK GLOW PLAY STOP BEND LOOP SPIN GEAR RIDE'.split(' ');
+    const words = (
+      'ANT BAT BAY BEE BEND BIRD BLUE BOAT BUG BUS CAMP CAPE CAR CAVE CLAW CLUB COAL COVE CRAB CROW CUB DART DASH DEER DIRT DOCK DUCK DUNE DUSK ECHO EDGE FAST FAWN FERN FIRE FISH FLAG FLIP FLOW FOAM FOG FORT FOX FROG FULL GALE GAME GATE GEAR GLOW GOAT GOLD GRIP GUST HAIL HAWK HERO HILL HORN JET JUMP KART KEEL KICK KING KITE LAKE LANE LAPS LAVA LEAF LEAP LIME LINE LION LOOP LYNX MARS MASK MAZE MINT MIST MOON MOSS MOTH NEON NEST NOON NOVA OAK OAR OWL PACE PACK PALM PASS PATH PEAK PIER PINE PINK PLAY PLUM POND PORT PUMA RACE RAIN RAMP REEF RIDE RING ROAD ROAR ROCK ROLL ROPE RUBY RUSH SAIL SAND SEAL SHIP SHOP SHOW SKY SLED SLIP SNAP SNOW SOAR SONG SPIN SPOT STAR STEM STEP STOP SUN SURF SWAN SWIM TAIL TANK TEAM TENT TIDE TIRE TOAD TOP TOUR TREE TREK TRIM TRIP TROT TUNA TUNE TURN TWIG VALE VAN VINE VOLT WAVE WEST WILD WIND WING WINK WOLF WOOD YARD YEAR YETI ZERO ZEST ZONE ZOOM ' +
+      'ACORN ALIEN AMBER APPLE ARENA ARROW ATLAS BADGE BEACH BEAST BERRY BISON BLAZE BLIMP BLINK BLITZ BLOCK BLOOM BOARD BRAKE BRAVE BRICK BRISK BROOK BUGGY BURST CABIN CAMEL CANAL CANDY CANOE CARGO CEDAR CHAIN CHAMP CHASE CHEER CHESS CHEST CHILL CHIME CHIRP CLASH CLEAN CLEAR CLIFF CLIMB CLOCK CLOUD CLOWN COAST COBRA COMET CORAL CRAFT CRANE CRASH CRATE CREEK CREST CRISP CROWN CRUSH CURVE CYCLE DAISY DANCE DIVER DODGE DONUT DRAFT DREAM DRIFT DRILL DRIVE DRONE EAGLE EARTH EMBER FANCY FEAST FENCE FERRY FIELD FIERY FINCH FIRST FLAME FLARE FLASH FLEET FLING FLINT FLOAT FLOCK FLOOR FLUTE FOCUS FORCE FORGE FRAME FRESH FRONT FROST FRUIT FUDGE FUNKY GECKO GHOST GIANT GLADE GLEAM GLIDE GLINT GLOBE GLORY GLOVE GNOME GOOSE GORGE GRACE GRADE GRAIN GRAND GRAPE GRAPH GRASP GRASS GREAT GREEN GREET GRILL GROVE GROWL GUARD GUAVA GUEST GUIDE GUILD GULLY HAPPY HASTE HATCH HAVEN HAZEL HEART HEAVY HEDGE HELLO HERON HIKER HIPPO HOBBY HOIST HOLLY HONEY HONOR HORSE HOUND HOUSE HOVER HUMAN HUMOR HURRY HUSKY HYDRA HYENA ' +
+      'ACTION ALPINE ANCHOR ANIMAL ANTLER APOLLO ARCADE ARCHER ARCTIC ARMADA ASCEND ASTRAL ATOMIC AURORA AUTUMN AVATAR BADGER BAMBOO BANANA BANDIT BANNER BARREL BASKET BEACON BEAGLE BEAVER BEETLE BELUGA BLAZER BOBCAT BOUNCE BOUNTY BOXCAR BRANCH BREEZE BRIDGE BRIGHT BRONCO BRONZE BUBBLE BUCKET BUCKLE BUMPER BUNDLE BUNKER BURGER BURROW BUTTER BUTTON CACTUS CANARY CANDLE CANNON CANOPY CANYON CARBON CARPET CARROT CARTON CASTLE CAVERN CELERY CENTER CHALET CHANCE CHANGE CHARGE CHASER CHEESE CHERRY CHILLY CHISEL CHORUS CHROME CINDER CINEMA CIRCLE CIRCUS CITRUS CLOVER COBALT COBWEB COFFEE COLLAR COLONY COLORS COMETS CONDOR COPPER CORRAL COSMIC COSMOS COTTON COUGAR COURSE COUSIN COYOTE CRADLE CRATER CRAYON CREATE CRUISE CRUNCH CUCKOO CUDDLE CURVED CUSTOM CYBORG CYMBAL DRIVER ENGINE FINISH FLAMES FLIGHT FOREST FOSSIL FRENZY FRIEND FRIGID FROZEN GALAXY GALLOP GAMBIT GARAGE GARDEN GARLIC GATHER GENTLE GEYSER GINGER GLIDER GLITCH GLOBAL GOBLIN GOLDEN GOPHER GRAVEL GREASE GROOVE GROTTO GROUND GROWTH GUITAR HAMMER HANDLE HANGAR HARBOR HAZARD HELMET HERALD HEROES HEROIC HICCUP HIDDEN HIKING HOLLOW HORNET HOTDOG HUMBLE HUNTER HURDLE HUSTLE HYBRID ICEBOX ICICLE IGUANA IMPACT IMPALA INDOOR INSECT INSIDE ISLAND JACKAL JACKET JAGUAR JALOPY JESTER JIGSAW JOCKEY JOGGER JOVIAL JOYFUL JUGGLE JUMBLE JUMPER JUNGLE JUNIOR KARATE KAYAKS KEEPER KENNEL KETTLE KEYPAD KICKER KINDER KINDLE KITTEN KNIGHT LADDER LAGOON LANDER LAPTOP LASERS LAUNCH LAUREL LEADER LEAGUE LEAPER LEGEND LEMONS LENGTH LETTER LEVERS LIGHTS LIMBER LIQUID LISTEN LITTLE LIZARD LOADER LOCATE LOCKER LOCUST LOGGER LONGER LOOPER LOUNGE LOVELY LUMBER LUSTER MAGNET MAGPIE MALLET MAMMAL MANGOS MANTIS MANUAL MARBLE MARINE MARKET MARLIN MAROON MARSHY MARTEN MARVEL MASCOT MASTER MATRIX MEADOW MEDLEY MELODY MELONS MEMBER MEMORY MENTOR METEOR METRIC MICRON MIDDAY MIDDLE MIDWAY MIGHTY MINNOW MINUTE MIRAGE MIRROR MISHAP MITTEN MOBILE MODERN MODULE MOLTEN MOMENT MONKEY MOSAIC MOTHER MOTION MOTIVE MOTORS MOUNDS MOVING MUFFIN MURALS MUSCLE MUSEUM MUSHER MUSTER MYSTIC MYTHIC ' +
+      'AIRCRAFT ALLIGATOR AMETHYST ASTEROID ASTRONAUT AVALANCHE BACKPACK BACKYARD BARRACUDA BASEBALL BASKETBALL BATTERY BICYCLE BIGFOOT BINOCULARS BLACKBERRY BLIZZARD BLUEBERRY BONFIRE BOOMERANG BUMBLEBEE BUTTERFLY CAMPFIRE CARAVAN CATAPULT CHAMELEON CHAMPION CHALLENGE CHECKERED CHEETAH CHIMPANZEE CHIPMUNK CHOCOLATE CINNAMON CIRCUIT COMPASS COSMONAUT CRANBERRY CRICKET CROCODILE CROSSBOW CRUSHER CRYSTAL CUPCAKE CYBERNETIC DASHBOARD DEFENDER DIAMOND DINOSAUR DODGEBALL DOLPHIN DOWNFORCE DRAGONFLY DRAGSTER DRIFTING ELECTRIC ELEPHANT EMERALD ENCHANTER ENDURANCE EXPEDITION EXPLORER FINISHER FIREFLIES FIREWORKS FLAMINGO FLASHLIGHT FOOTBALL FORTRESS FOUNTAIN FREEWAY GALACTIC GAMEPAD GAZELLE GIRAFFE GLACIER GRANDSTAND GRASSHOPPER GRAVITY GRIFFIN GUARDIAN GUARDRAIL GUMBALL GYROSCOPE HAMMOCK HANDBALL HARMONY HARVEST HEADLIGHT HEADSET HEDGEHOG HELICOPTER HIGHWAY HILLTOP HOLOGRAM HORIZON HOVERCRAFT HURRICANE HYPERDRIVE IGNITION IMPULSE INFERNO INVISIBLE JELLYFISH JETPACK JOYSTICK KANGAROO KEYBOARD KINGDOM KINGFISHER LABYRINTH LADYBUG LANTERN LAUNCHPAD LEMONADE LEOPARD LIBERTY LIGHTNING LONGBOARD MACARONI MAGNETIC MAMMOTHS MERCURY METEORITE MILKSHAKE MINOTAUR MISSILE MOMENTUM MONSTER MOONBEAM MOONLIGHT MOTORBIKE MOTORWAY MOUNTAINS MUSTANG NARWHAL OCTOPUS ORANGUTAN ORBITING OVERDRIVE PANCAKES PARACHUTE PENDULUM PENGUIN PEPPERMINT PERISCOPE PHANTOM PHOENIX PINECONE PIZZERIA PLATINUM PLATYPUS PLAYGROUND PLAYTIME POPCORN PORCUPINE PRETZEL RACCOON RACETRACK RAINBOW RAINFOREST RASPBERRY RHINOCEROS ROADRUNNER ROADSTER ROADWAY ROBOTICS ROCKETSHIP SANDWICH SAPPHIRE SATELLITE SCOOTER SCORPION SEAHORSE SIDEKICK SKATEBOARD SLINGSHOT SLIPSTREAM SMOOTHIE SNOWBOARD SNOWMOBILE SOFTBALL SORCERER SPACESHIP SPAGHETTI SPEAKERS SPECTRUM SPEEDWAY SPOILER SPRINTING SQUIRREL STARFISH STARLIGHT STARSHIP STRAWBERRY SUBMARINE SUNRISE SUNSHINE SUPERCAR SUPERHERO SUPERNOVA SURFBOARD SWORDFISH TAILLIGHT TANGERINE TARANTULA TELEPORT TELESCOPE THROTTLE THUNDERBOLT TITANIUM TORNADO TRAMPOLINE TREASURE TREBUCHET TRICYCLE TROPHIES TURBINE TURNPIKE UNICYCLE UNICORN UNIVERSE VELOCITY VICTORY VOLCANOES VOLLEYBALL VOLTAGE WAFFLES WAKEBOARD WARRIOR WATERFALL WATERMELON WHIRLWIND WILDERNESS WINDSHIELD WOLVERINE WOODPECKER'
+    ).split(' ');
+
+    const tracks = [
+      {
+        id: 'sunset', name: 'Sunset Strip', laps: 1, finish: 50, minLen: 3, maxLen: 4,
+        sky: "url('assets/sunset.webp') center top / 100% auto",
+        road: '#292545', lane: '#522343', curb: '#ff7567', dash: '#807ca6'
+      },
+      {
+        id: 'backyard', name: 'Backyard Dash', laps: 2, finish: 90, minLen: 4, maxLen: 5,
+        sky: "url('assets/backyard.webp') center 8% / 100% auto",
+        road: '#1a253e', lane: '#203d49', curb: '#caff47', dash: '#6b88a8'
+      },
+      {
+        id: 'canyon', name: 'Canyon Run', laps: 2, finish: 135, minLen: 5, maxLen: 6,
+        sky: "url('assets/canyon.webp') center top / 100% auto",
+        road: '#33233b', lane: '#57303f', curb: '#ffad42', dash: '#a07c98'
+      },
+      {
+        id: 'glacier', name: 'Glacier Pass', laps: 3, finish: 185, minLen: 6, maxLen: 8,
+        sky: "url('assets/glacier.webp') center top / 100% auto",
+        road: '#1c2b4f', lane: '#204a70', curb: '#54edff', dash: '#7ca8d4'
+      },
+      {
+        id: 'starlight', name: 'Starlight GP', laps: 4, finish: 240, minLen: 7, maxLen: 11,
+        sky: "url('assets/starlight.webp') center top / 100% auto",
+        road: '#1a133e', lane: '#481a62', curb: '#ff64d8', dash: '#9a78d6'
+      }
+    ];
+
+    const BEST_KEY = 'bbc-type-racers-best-v1';
     const [blue, player, purple] = document.querySelectorAll('.lane img');
+    const scene = document.querySelector('.scene');
+    const road = document.querySelector('.road');
+    const markers = document.querySelector('#markers');
+    const trackSelect = document.querySelector('#track');
+    const nextTrackBtn = document.querySelector('#next-track');
+    const lapEl = document.querySelector('#lap');
     const speed = document.querySelector('#speed');
+    const trackInfo = document.querySelector('#track-info');
+    const wordEl = document.querySelector('#word');
     const done = document.querySelector('#done');
     const next = document.querySelector('#next');
     const rest = document.querySelector('#rest');
-    const finish = 40;
-    let word, index, perfect, distance, started, frame, deck;
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
+    let activeTrack, finish, word, index, perfect, distance, started, frame, deck, scrollPos;
+
+    function loadBest() {
+      try { return JSON.parse(localStorage.getItem(BEST_KEY) || '{}'); }
+      catch { return {}; }
+    }
+    function saveBest(trackId, speedVal, placeNum) {
+      const data = loadBest();
+      const key = `${trackId}:${speedVal}`;
+      if (!data[key] || placeNum < data[key]) {
+        data[key] = placeNum;
+        try { localStorage.setItem(BEST_KEY, JSON.stringify(data)); } catch {}
+      }
+    }
+    function placeLabel(n) {
+      return n === 1 ? '1st' : n === 2 ? '2nd' : '3rd';
+    }
+    function refreshTrackOptions() {
+      const speedVal = document.querySelector('#speed-mode').value;
+      const best = loadBest();
+      const selected = trackSelect.value || tracks[0].id;
+      trackSelect.replaceChildren();
+      for (let i = 0; i < tracks.length; i++) {
+        const t = tracks[i];
+        const medal = best[`${t.id}:${speedVal}`];
+        const badge = medal === 1 ? ' ★' : medal ? ` (${placeLabel(medal)})` : '';
+        const opt = document.createElement('option');
+        opt.value = t.id;
+        opt.textContent = `${i + 1}. ${t.name}${badge}`;
+        trackSelect.append(opt);
+      }
+      trackSelect.value = selected;
+    }
+
+    function wordSize(len) {
+      if (len <= 5) return '14.5cqw';
+      if (len === 6) return '13cqw';
+      if (len === 7) return '11.5cqw';
+      if (len === 8) return '10.2cqw';
+      if (len === 9) return '9.2cqw';
+      if (len === 10) return '8.3cqw';
+      return '7.6cqw';
+    }
+    function poolFor(t) {
+      return words.filter(w => w.length >= t.minLen && w.length <= t.maxLen);
+    }
+    function refillDeck(lastWord) {
+      deck = poolFor(activeTrack);
+      for (let i = deck.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [deck[i], deck[j]] = [deck[j], deck[i]];
+      }
+      if (deck.length > 1 && deck[deck.length - 1] === lastWord) {
+        [deck[0], deck[deck.length - 1]] = [deck[deck.length - 1], deck[0]];
+      }
+    }
     function showWord() {
+      wordEl.style.setProperty('--word-size', wordSize(word.length));
       done.textContent = word.slice(0, index);
       next.textContent = word[index];
       rest.textContent = word.slice(index + 1);
       hint(word[index]);
     }
     function newWord() {
-      word = deck.splice(Math.floor(Math.random() * deck.length), 1)[0];
+      if (!deck.length) refillDeck(word);
+      word = deck.pop();
       index = 0;
       perfect = true;
       showWord();
@@ -79,15 +225,56 @@
     function move(kart, progress) {
       kart.style.left = 1 + Math.min(progress, 1) * 80 + '%';
     }
+    function updateLap() {
+      if (activeTrack.laps === 1) {
+        lapEl.textContent = `${Math.min(100, Math.round(distance * 100 / finish))}%`;
+      } else {
+        const currentLap = Math.min(activeTrack.laps, Math.floor(distance * activeTrack.laps / finish) + 1);
+        lapEl.textContent = `Lap ${currentLap}/${activeTrack.laps}`;
+      }
+    }
+    function applyTrackTheme(t) {
+      scene.style.setProperty('--sky', t.sky);
+      scene.style.setProperty('--road', t.road);
+      scene.style.setProperty('--player-lane', t.lane);
+      scene.style.setProperty('--curb', t.curb);
+      scene.style.setProperty('--dash', t.dash);
+      markers.replaceChildren();
+      for (let i = 1; i < t.laps; i++) {
+        const line = document.createElement('div');
+        line.className = 'marker';
+        line.style.left = (14 + (i / t.laps) * 80) + '%';
+        markers.append(line);
+      }
+    }
+    function updateTrackInfo() {
+      const speedSelect = document.querySelector('#speed-mode');
+      const best = loadBest()[`${activeTrack.id}:${speedSelect.value}`];
+      const poolCount = poolFor(activeTrack).length;
+      const lapsText = activeTrack.laps === 1 ? '1 lap' : `${activeTrack.laps} laps`;
+      const bestText = best ? ` • Best (${speedSelect.selectedOptions[0].text}): ${placeLabel(best)}` : '';
+      trackInfo.textContent = `${activeTrack.name} • ${lapsText} (${activeTrack.finish} letters) • ${activeTrack.minLen}–${activeTrack.maxLen} letter words (${poolCount} in pool)${bestText}`;
+    }
+
     function start() {
       cancelAnimationFrame(frame);
+      refreshTrackOptions();
+      activeTrack = tracks.find(t => t.id === trackSelect.value) || tracks[0];
+      finish = activeTrack.finish;
+      applyTrackTheme(activeTrack);
+      nextTrackBtn.hidden = true;
       distance = 0;
+      scrollPos = 0;
       started = null;
-      deck = [...words];
+      word = '';
+      road.style.setProperty('--scroll', '0cqw');
+      refillDeck('');
       for (const kart of [blue, player, purple]) move(kart, 0);
       player.classList.remove('turbo');
       speed.textContent = '0 WPM';
-      message.textContent = 'Type the first letter to start!';
+      updateLap();
+      updateTrackInfo();
+      message.textContent = `${activeTrack.name}: type the first letter!`;
       newWord();
     }
     function rivals() {
@@ -111,28 +298,58 @@
         started = performance.now();
         tick();
       }
+      const prevLap = Math.floor(distance * activeTrack.laps / finish) + 1;
       index++;
       distance++;
+      if (!reducedMotion.matches) {
+        scrollPos = (scrollPos - 1.6) % 6.4;
+        road.style.setProperty('--scroll', scrollPos + 'cqw');
+      }
       message.textContent = 'Go, red kart!';
       if (index === word.length && perfect) {
-        distance++;
+        const boost = Math.max(1, Math.floor(word.length / 3));
+        distance += boost;
         player.classList.add('turbo');
-        message.textContent = 'Perfect word! Turbo!';
+        message.textContent = boost > 1 ? `Perfect word! +${boost} Turbo!` : 'Perfect word! Turbo!';
       }
       move(player, distance / finish);
+      updateLap();
+      const newLap = Math.min(activeTrack.laps, Math.floor(distance * activeTrack.laps / finish) + 1);
+      if (distance < finish && activeTrack.laps > 1 && newLap > prevLap) {
+        message.textContent = newLap === activeTrack.laps ? 'Final lap! Go!' : `Lap ${newLap} of ${activeTrack.laps}!`;
+      }
       if (hits > 0) speed.textContent = Math.round(hits * 12000 / Math.max(1, performance.now() - started)) + ' WPM';
       if (distance >= finish) {
         finished = true;
         cancelAnimationFrame(frame);
         const progress = rivals();
-        const place = progress < 1 ? '1st' : progress * 0.75 < 1 ? '2nd' : '3rd';
-        message.textContent = `You finished ${place}!`;
+        const placeNum = progress < 1 ? 1 : progress * 0.75 < 1 ? 2 : 3;
+        const place = placeLabel(placeNum);
+        saveBest(activeTrack.id, mode.value, placeNum);
+        refreshTrackOptions();
+        updateTrackInfo();
+        const idx = tracks.indexOf(activeTrack);
+        const hasNext = idx < tracks.length - 1;
+        nextTrackBtn.hidden = !hasNext;
+        message.textContent = hasNext
+          ? `You finished ${place} on ${activeTrack.name}!`
+          : `You finished ${place} in the Starlight GP!`;
+        wordEl.style.setProperty('--word-size', '14.5cqw');
         done.textContent = 'FINISH';
         next.textContent = rest.textContent = '';
       } else if (index === word.length) newWord();
       else showWord();
       return true;
     }
+
+    nextTrackBtn.onclick = () => {
+      const idx = tracks.findIndex(t => t.id === trackSelect.value);
+      if (idx >= 0 && idx < tracks.length - 1) {
+        trackSelect.value = tracks[idx + 1].id;
+        restart();
+      }
+    };
+    refreshTrackOptions();
   </script>
   <script src="typing.js"></script>
 </body>
