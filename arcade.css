@@ -77,6 +77,9 @@ nav a {
 .tank .cover { background-position: right top }
 .ball .cover { background-position: left bottom }
 .reef .cover { background-position: right bottom }
+.firefly { --art: url("assets/firefly-catcher.webp") }
+.racers { --art: url("assets/type-racers.webp") }
+.firefly h2 { font-size: 12cqi }
 h2 {
   margin: .32em 0 .24em;
   font: 400 14cqi/1 var(--pixel);

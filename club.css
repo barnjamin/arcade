@@ -12,6 +12,8 @@
 .tank  { --accent: #ff64d8 }
 .ball  { --accent: #ffca49 }
 .reef  { --accent: #54edff }
+.firefly { --accent: #caff47 }
+.racers { --accent: #ff6379 }
 
 html:has(> body.game) {
   background: var(--night);

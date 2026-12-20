@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Firefly Catcher • Backyard Boys Club</title>
+  <link rel="stylesheet" href="typing.css">
+  <style>
+    .scene { background: url('assets/backyard.webp') center bottom / cover }
+    .bug {
+      position: absolute;
+      top: 13%;
+      width: 16%;
+      padding-top: 11%;
+      background: url('assets/bug.webp') center top / 100% auto no-repeat;
+      filter: drop-shadow(0 0 1.8cqw #ceff38a8);
+      animation: float 3s ease-in-out infinite alternate;
+    }
+    .bug:nth-child(1) { left: 10%; animation-delay: -2s }
+    .bug:nth-child(2) { left: 42%; top: 5%; animation-delay: -1s }
+    .bug:nth-child(3) { right: 10% }
+    .bug span {
+      display: inline-block;
+      background: var(--night);
+      color: var(--accent);
+      border: .5cqw solid;
+      border-radius: 20%;
+      width: 10cqw;
+      font: 10cqw/.95 var(--pixel);
+    }
+    @keyframes float { to { transform: translate(12%, 14%) } }
+    @media (prefers-reduced-motion: reduce) { .bug { animation: none } }
+    #jar {
+      position: absolute;
+      bottom: 3%; left: 44%; width: 12%; height: 29%;
+      padding: 1%; display: grid; grid-template-columns: repeat(4, 1fr);
+      grid-auto-rows: 25%; align-items: center; justify-items: center;
+      border: .6cqw solid #a9faff; border-radius: 20%; background: #145779bc;
+      box-shadow: inset 1cqw 0 #bafaff59;
+    }
+    #jar::before { content: ''; position: absolute; top: -2cqw; width: 91%; height: 2cqw; background: #ffbd60; border-bottom: .6cqw solid #a35041 }
+    #jar i { background: #ffff93; width: 1.6cqw; height: 1.6cqw; box-shadow: 0 0 1.6cqw 0.5cqw #baff00 }
+  </style>
+  <link rel="stylesheet" href="club.css">
+</head>
+<body class="game firefly">
+  <header>
+    <a class="back-link" href="./index.html">&larr; Arcade</a>
+    <div><h1>Firefly Catcher</h1><span class="byline">by the Club</span></div>
+    <button id="reset">Restart</button>
+  </header>
+  <div class="stats">
+    <select aria-label="Practice letters">
+      <option value="ASDFGHJKL">Home row</option>
+      <option value="QWERTYUIOP">Top row</option>
+      <option value="ZXCVBNM">Bottom row</option>
+      <option value="ABCDEFGHIJKLMNOPQRSTUVWXYZ">All letters</option>
+    </select>
+    <span id="count"></span><span id="accuracy"></span>
+  </div>
+  <div class="scene">
+    <div class="bug"><span></span></div>
+    <div class="bug"><span></span></div>
+    <div class="bug"><span></span></div>
+    <div id="jar"></div>
+  </div>
+  <div id="message" role="status"></div>
+  <div id="keys"></div>
+  <p>Type or tap any firefly’s letter to catch it. Fill the jar with 16 fireflies. Take as long as you like!</p>
+  <script>
+    const bugs = [...document.querySelectorAll('.bug span')];
+    const jar = document.querySelector('#jar');
+    const count = document.querySelector('#count');
+    function replaceBug(bug) {
+      const choices = [...mode.value].filter(letter => !bugs.some(b => b.textContent === letter));
+      bug.textContent = choices[Math.floor(Math.random() * choices.length)];
+      hint(bugs.map(b => b.textContent));
+    }
+    function start() {
+      jar.replaceChildren();
+      count.textContent = '0 / 16';
+      message.textContent = 'Catch a firefly!';
+      for (const bug of bugs) {
+        bug.parentElement.hidden = false;
+        replaceBug(bug);
+      }
+    }
+    function play(letter) {
+      const bug = bugs.find(b => b.textContent === letter);
+      if (!bug) {
+        message.textContent = 'Try one of the glowing keys';
+        return false;
+      }
+      jar.append(document.createElement('i'));
+      count.textContent = `${jar.childElementCount} / 16`;
+      message.textContent = `Caught ${letter}!`;
+      if (jar.childElementCount === 16) {
+        finished = true;
+        message.textContent = 'Jar full! You caught all 16!';
+        for (const b of bugs) b.parentElement.hidden = true;
+      } else replaceBug(bug);
+      return true;
+    }
+  </script>
+  <script src="typing.js"></script>
+</body>
+</html>

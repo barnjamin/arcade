@@ -1,0 +1,51 @@
+* { box-sizing: border-box }
+body {
+  width: min(96%, 760px);
+  margin: 12px auto;
+  color: white;
+  font: 16px/1.35 system-ui, sans-serif;
+  text-align: center;
+  touch-action: manipulation;
+}
+header { justify-content: space-between; margin-bottom: 12px }
+h1 { margin: 0; text-transform: uppercase }
+button, select { cursor: pointer }
+button:focus-visible, select:focus-visible { outline: 3px solid white; outline-offset: 2px }
+select { color: white; background: #121949; font: inherit; border: 1px solid #888ccb; padding: 3px }
+.stats {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font: clamp(17px, 4vw, 24px)/1 var(--pixel);
+  text-transform: uppercase;
+  margin: 8px 0;
+}
+.scene {
+  container-type: inline-size;
+  position: relative;
+  aspect-ratio: 2;
+  border: 2px solid var(--accent);
+  overflow: hidden;
+  image-rendering: pixelated;
+}
+#message { font: clamp(21px, 4vw, 29px)/1 var(--pixel); margin: 10px 0; color: var(--accent) }
+#keys { max-width: 610px; margin: auto; user-select: none }
+#keys div { display: flex; gap: 1%; justify-content: center; margin-bottom: 1% }
+#keys button {
+  background: #131c49;
+  color: white;
+  border: 1px solid #606baa;
+  border-bottom-width: 4px;
+  border-radius: 5px;
+  width: 9%;
+  height: clamp(42px, 7vh, 56px);
+  padding: 0;
+  font: clamp(23px, 5vw, 34px)/1 var(--pixel);
+}
+#keys .hint { background: var(--accent); color: var(--night); border-color: #ffffff60 }
+#keys button:active { transform: translateY(2px) }
+p { margin: 10px auto; max-width: 58ch; color: #d4d9ff; font-size: 14px }
+@media (max-width: 430px) {
+  .game header { gap: 3px }
+  .game header :is(.back-link,button) { padding: 5px; font-size: 16px }
+}

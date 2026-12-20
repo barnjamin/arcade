@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Type Racers • Backyard Boys Club</title>
+  <link rel="stylesheet" href="typing.css">
+  <style>
+    .scene { background: url('assets/sunset.webp') center top / 100% auto }
+    .road { position: absolute; inset: 40% 0 0; background: #292545; border-block: .8cqw solid #ff7567 }
+    .road::after {
+      content: ''; position: absolute; inset: 0 3% 0 auto; width: 4%;
+      background: repeating-conic-gradient(white 0 25%, #111 25% 50%) 0 0 / 4cqw 4cqw;
+    }
+    .lane { position: relative; height: 33.333% }
+    .lane + .lane { border-top: .45cqw dashed #807ca6 }
+    .lane:nth-child(2) { background: #522343 }
+    img { position: absolute; z-index: 1; bottom: 7%; left: 1%; width: 13% }
+    #player { transition: left .16s ease-out }
+    #player.turbo { filter: drop-shadow(-1cqw 0 #ff7523) drop-shadow(-1cqw 0 #ffea59) }
+    @media (prefers-reduced-motion: reduce) { #player { transition: none } }
+    #word {
+      position: absolute; top: 4%; left: 50%; transform: translateX(-50%);
+      background: #070924ee; padding: 0 3cqw; border: .5cqw solid white;
+      font: 15cqw/1 var(--pixel); letter-spacing: .05em;
+    }
+    #done { color: #78ff92 }
+    #next { color: var(--accent); text-decoration: underline; text-underline-offset: .03em }
+  </style>
+  <link rel="stylesheet" href="club.css">
+</head>
+<body class="game racers">
+  <header>
+    <a class="back-link" href="./index.html">&larr; Arcade</a>
+    <div><h1>Type Racers</h1><span class="byline">by the Club</span></div>
+    <button id="reset">Restart</button>
+  </header>
+  <div class="stats">
+    <select aria-label="Rival speed">
+      <option value="5">Rookie</option>
+      <option value="15">Speedy</option>
+      <option value="30">Pro</option>
+    </select>
+    <span id="speed"></span><span id="accuracy"></span>
+  </div>
+  <div class="scene">
+    <div id="word"><span id="done"></span><span id="next"></span><span id="rest"></span></div>
+    <div class="road">
+      <div class="lane"><img src="assets/kart-blue.webp" alt="Blue rival"></div>
+      <div class="lane"><img id="player" src="assets/kart-red.webp" alt="Your red kart"></div>
+      <div class="lane"><img src="assets/kart-purple.webp" alt="Purple rival"></div>
+    </div>
+  </div>
+  <div id="message" role="status"></div>
+  <div id="keys"></div>
+  <p>You’re the red kart. Type or tap the words without spaces. Each perfect word gives you a turbo boost. Keep going until you cross the line!</p>
+  <script>
+    const words = 'FAST ROAD RACE KART DASH ZOOM TURN JUMP HILL DIRT TIRE FLAG GOAL RUSH RAMP WIND STAR MOON TREE ROCK FROG DUCK BOAT FISH FIRE WAVE KITE BIRD POND BLUE GOLD PINK GLOW PLAY STOP BEND LOOP SPIN GEAR RIDE'.split(' ');
+    const [blue, player, purple] = document.querySelectorAll('.lane img');
+    const speed = document.querySelector('#speed');
+    const done = document.querySelector('#done');
+    const next = document.querySelector('#next');
+    const rest = document.querySelector('#rest');
+    const finish = 40;
+    let word, index, perfect, distance, started, frame, deck;
+
+    function showWord() {
+      done.textContent = word.slice(0, index);
+      next.textContent = word[index];
+      rest.textContent = word.slice(index + 1);
+      hint(word[index]);
+    }
+    function newWord() {
+      word = deck.splice(Math.floor(Math.random() * deck.length), 1)[0];
+      index = 0;
+      perfect = true;
+      showWord();
+    }
+    function move(kart, progress) {
+      kart.style.left = 1 + Math.min(progress, 1) * 80 + '%';
+    }
+    function start() {
+      cancelAnimationFrame(frame);
+      distance = 0;
+      started = null;
+      deck = [...words];
+      for (const kart of [blue, player, purple]) move(kart, 0);
+      player.classList.remove('turbo');
+      speed.textContent = '0 WPM';
+      message.textContent = 'Type the first letter to start!';
+      newWord();
+    }
+    function rivals() {
+      const minutes = (performance.now() - started) / 60000;
+      const progress = minutes * mode.value * 5 / finish;
+      move(blue, progress);
+      move(purple, progress * 0.75);
+      return progress;
+    }
+    function tick() {
+      if (rivals() * 0.75 < 1) frame = requestAnimationFrame(tick);
+    }
+    function play(letter) {
+      player.classList.remove('turbo');
+      if (letter !== word[index]) {
+        perfect = false;
+        message.textContent = `Try ${word[index]}!`;
+        return false;
+      }
+      if (started === null) {
+        started = performance.now();
+        tick();
+      }
+      index++;
+      distance++;
+      message.textContent = 'Go, red kart!';
+      if (index === word.length && perfect) {
+        distance++;
+        player.classList.add('turbo');
+        message.textContent = 'Perfect word! Turbo!';
+      }
+      move(player, distance / finish);
+      if (hits > 0) speed.textContent = Math.round(hits * 12000 / Math.max(1, performance.now() - started)) + ' WPM';
+      if (distance >= finish) {
+        finished = true;
+        cancelAnimationFrame(frame);
+        const progress = rivals();
+        const place = progress < 1 ? '1st' : progress * 0.75 < 1 ? '2nd' : '3rd';
+        message.textContent = `You finished ${place}!`;
+        done.textContent = 'FINISH';
+        next.textContent = rest.textContent = '';
+      } else if (index === word.length) newWord();
+      else showWord();
+      return true;
+    }
+  </script>
+  <script src="typing.js"></script>
+</body>
+</html>
