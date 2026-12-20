@@ -205,6 +205,7 @@
       <button class="btn" id="btnLvl7">LVL 7</button>
       <button class="btn" id="btnLvl8">LVL 8</button>
       <button class="btn" id="btnLvl9">LVL 9</button>
+      <button class="btn" id="btnLvl10">LVL 10</button>
       <button class="btn" id="btnRestart">RESTART (R)</button>
       <button class="btn" id="btnMute">SOUND: ON (M)</button>
       <button class="btn" id="btnTune">TUNE GAME (T)</button>
@@ -257,7 +258,9 @@
     <div>
       <span class="kbd">A</span> <span class="kbd">D</span> or <span class="kbd">&larr;</span> <span class="kbd">&rarr;</span> Move
       &nbsp;&bull;&nbsp;
-      <span class="kbd">SPACE</span> / <span class="kbd">W</span> / <span class="kbd">&uarr;</span> Jump &amp; tap in mid-air for <strong>Tornado Multi-Jump</strong> (up to 5x using Energy)
+      <span class="kbd">SPACE</span> / <span class="kbd">W</span> / <span class="kbd">&uarr;</span> Jump, <strong>Tornado Flip</strong> &amp; Swim
+      &nbsp;&bull;&nbsp;
+      <span class="kbd">S</span> / <span class="kbd">&darr;</span> Dive
     </div>
     <div>
       <span class="kbd">P</span> Pause &nbsp;&bull;&nbsp; <span class="kbd">R</span> Restart
@@ -295,6 +298,16 @@
     BOUNCE_ENERGY: 15,
     ENERGY_DELAY: 0.45,
     ENERGY_EXHAUST_DELAY: 0.8,
+    // Swimming physics
+    SWIM_GRAVITY: 150,
+    SWIM_MAX_FALL: 66,
+    SWIM_DIVE_SPEED: 118,
+    SWIM_SPEED: 94,
+    SWIM_ACCEL: 460,
+    SWIM_DRAG: 320,
+    SWIM_STROKE_VEL: -132,
+    SWIM_HOLD_VEL: -76,
+    SWIM_BREACH_VEL: -248,
     // Live-tunable multipliers
     bulletSpeedMult: 1.0,
     armSpeedMult: 1.0,
@@ -394,6 +407,10 @@
       splash() {
         tone(340, 110, 0.16, 'triangle', 0.08);
         tone(520, 180, 0.12, 'square', 0.04, 0.04);
+      },
+      swim() {
+        tone(250, 440, 0.08, 'sine', 0.065);
+        tone(410, 620, 0.06, 'triangle', 0.04, 0.03);
       },
       lavaSplash() {
         tone(150, 55, 0.22, 'sawtooth', 0.085);
@@ -574,6 +591,41 @@
       '................',
       '................',
     ], PLAYER_PAL),
+
+    // Horizontal swimming sprites (22x14) with cyan goggles!
+    swim1: makeSprite([
+      '.............KKKKKK...',
+      '............KhhHHHHK..',
+      '...........KhhHHHHHHK.',
+      '...........KHHdKccCK..',
+      '..KKKK....KSSSSKCCCK..',
+      '.KRWWKK..KKSSSSKKKK...',
+      '.KWWSSKKKKpPPPPqKKK...',
+      '..KKKBBBBpPPPPPPpSSK..',
+      '.KRWWKBBbPPPPPPqqKK...',
+      '..KKKKKKKBBBBqqqK.....',
+      '........KKKKKKKK......',
+      '......................',
+      '......................',
+      '......................',
+    ], { ...PLAYER_PAL, C: '#38bdf8', c: '#e0f2fe' }),
+
+    swim2: makeSprite([
+      '.............KKKKKK...',
+      '............KhhHHHHK..',
+      '..KKKK.....KhhHHHHHHK.',
+      '.KRWWK.....KHHdKccCK..',
+      '..KWWK....KSSSSKCCCK..',
+      '...KSSKKKKKSSSSKKKK...',
+      '....KKBBBBpPPPPqKK....',
+      '....KBBbBPpPPPPqK.....',
+      '...KBBKKKPPPPqqpSK....',
+      '..KSSK...KKKqqpSSK....',
+      '.KRWWK......KKKKK.....',
+      '..KKKK................',
+      '......................',
+      '......................',
+    ], { ...PLAYER_PAL, C: '#38bdf8', c: '#e0f2fe' }),
 
     // Spinning Tornado sprites (4 frames, 20x22) for Double Backflip!
     tornado: [
@@ -917,6 +969,7 @@
 
   const ground = (tx, ty, tw) => ({ tx, ty, tw, th: 15 - ty, kind: 'ground' });
   const pool = (tx, tw, kind = 'water') => ({ tx, tw, topTy: 11.75, kind });
+  const swimPool = (tx, tw, topTy = 5.5) => ({ tx, tw, topTy, kind: 'water', swim: true });
   const tidalLava = (tx, tw) => ({ ...pool(tx, tw, 'lava'), tide: true });
 
   // Hills sit on the continuous floor at row 11.
@@ -1393,6 +1446,93 @@
       checkpoint: { tx: 79, ty: 11 },
       goal: { tx: 158, ty: 11 },
     },
+
+    // -----------------------------------------------------------------------
+    // LEVEL 10: SUNKEN REEF (SWIMMING LEVEL!)
+    // -----------------------------------------------------------------------
+    {
+      theme: {
+        ...THEMES.valley, name: 'LEVEL 10: SUNKEN REEF',
+        skyBands: ['#0284c7', '#38bdf8', '#7dd3fc', '#e0f2fe'],
+        hillFar: '#0d9488', hillNear: '#0f766e',
+        grassTop: '#facc15', grassHi: '#fef9c3',
+        dirt: '#d97706', dirtDark: '#b45309', dirtSpeck: '#fbbf24',
+        brick: '#0e7490', brickHi: '#67e8f9', brickDark: '#164e63',
+      },
+      widthTiles: 168,
+      spawn: { tx: 2.5, ty: 3.5 },
+      solids: [
+        // Starting beach dock (above waterline 5.5)
+        ground(0, 5, 11),
+        // Sandy seabed across first bay
+        ground(11, 13, 53),
+        // Coral arch 1 (must dive underwater!)
+        { tx: 20, ty: -2, tw: 7, th: 9.5, kind: 'brick' },
+        // Small surface reef rock for optional breach coins
+        { tx: 39, ty: 5, tw: 3, th: 1, kind: 'brick' },
+        // Coral overhang above submerged fork plant 2
+        { tx: 45, ty: -2, tw: 7, th: 8.5, kind: 'brick' },
+        // Mid-ocean checkpoint beach island
+        ground(64, 5, 9),
+        // Sandy seabed across second deep trench
+        ground(73, 13, 77),
+        // Deep coral cavern ceiling (forces long underwater swim!)
+        { tx: 79, ty: -2, tw: 24, th: 9.5, kind: 'brick' },
+        // Torpedo trench ceiling arch
+        { tx: 120, ty: -2, tw: 16, th: 9, kind: 'brick' },
+        // Submerged cannon pedestal
+        { tx: 144, ty: 11.5, tw: 3, th: 1.5, kind: 'brick' },
+        // Sunny finish beach!
+        ground(150, 5, 18),
+      ],
+      liquids: [
+        swimPool(11, 53, 5.5),
+        swimPool(73, 77, 5.5),
+      ],
+      pipes: [
+        // Submerged fork plants rising from the seabed
+        { tx: 33, floorTy: 13, heightPx: 26, plant: { extendPx: 36, phase: 0.0, holdOut: 1.8, holdIn: 1.1 } },
+        { tx: 48, floorTy: 13, heightPx: 26, plant: { extendPx: 36, phase: 1.3, holdOut: 1.7, holdIn: 1.1 } },
+        { tx: 97, floorTy: 13, heightPx: 22, plant: { extendPx: 32, phase: 0.6, holdOut: 1.7, holdIn: 1.1 } },
+        { tx: 125, floorTy: 13, heightPx: 24, plant: { extendPx: 34, phase: 0.2, holdOut: 1.7, holdIn: 1.1 } },
+      ],
+      arms: [
+        { tx: 57, floorTy: 13, length: 36, speed: 1.45, startAngle: 0.4, twin: false },
+        { tx: 134, floorTy: 13, length: 32, speed: -1.45, startAngle: 1.0, twin: true },
+        { tx: 157, floorTy: 5, length: 28, speed: -1.65, startAngle: 0.5, twin: false },
+      ],
+      windmills: [
+        { tx: 112, floorTy: 13, hubOffsetPx: 34, radius: 22, blades: 4, speed: -1.25, startAngle: 0.2, scoopsLava: false },
+      ],
+      traps: [
+        spikes(82, 13, 3),
+        saw(91, 10.2, 0, 1.6, 1.6),
+      ],
+      cannons: [
+        // Underwater torpedo cannon firing across the deep trench
+        { tx: 144, ty: 11.5, dir: -1, interval: 1.85, bulletSpeed: 46, preSpawn: 2, kind: 'bullet' },
+      ],
+      coins: [
+        // Guide arc diving under Arch 1
+        [15, 7], [17, 8.5], [20, 9.8], [23.5, 10.2], [27, 9.5],
+        // Over underwater fork plant 1 & bonus surface rock
+        [33, 7.2], [35, 7.2], [40.5, 3.6],
+        // Under overhang past fork plant 2 & arm
+        [47, 7.8], [49, 7.8], [51, 7.8], [57, 8.2],
+        // Deep coral cavern trail
+        [83.5, 9.6], [87, 9.8], [94, 9.4], [98, 8.5], [102, 9.5],
+        // Over underwater windmill & through torpedo trench
+        [112, 7.2], [115, 7.2], [123, 8.4], [126, 8.4], [130, 8.8], [139, 8.5], [142, 8.5],
+        // Breach leap arc onto the finish beach!
+        [148, 6.2], [150, 3.8], [153, 3.5],
+      ],
+      signs: [
+        { tx: 6.5, ty: 5, lines: ['TAP JUMP TO SWIM!', 'S / DOWN TO DIVE'] },
+        { tx: 69.5, ty: 5, lines: ['DEEP REEF AHEAD!', 'WATCH TORPEDOES!'] },
+      ],
+      checkpoint: { tx: 67, ty: 5 },
+      goal: { tx: 164, ty: 5 },
+    },
   ];
 
   // =========================================================================
@@ -1401,6 +1541,7 @@
   const keys = {
     left: false,
     right: false,
+    down: false,
     jumpHeld: false,
     jumpPressed: false,
   };
@@ -1463,6 +1604,10 @@
       shieldMaxTime: 1.5,
       bulletCombo: 0,
       clearedPlants: new Set(),
+      inWater: false,
+      swimAnim: 0,
+      swimBubbleTimer: 0,
+      breachTimer: 0,
     };
   }
 
@@ -1527,12 +1672,13 @@
       twin: !!a.twin,
     }));
 
-    // Water & Lava pools inside gaps
+    // Water & Lava pools inside gaps (plus swimmable ocean zones)
     state.liquids = (def.liquids || []).map(l => ({
       x: l.tx * T,
       w: l.tw * T,
       y: l.topTy * T,
       tide: l.tide,
+      swim: !!l.swim,
       kind: l.kind,
       bubbleTimer: Math.random() * 0.6,
     }));
@@ -1629,6 +1775,10 @@
     p.energyFlashTimer = 0;
     p.energyWarnTimer = 0;
     p.bulletCombo = 0;
+    p.inWater = false;
+    p.swimAnim = 0;
+    p.swimBubbleTimer = 0;
+    p.breachTimer = 0;
     p.invulnTimer = 1.6;
     p.shieldTimer = CONFIG.kidMode ? 1.6 : 0;
     p.shieldMaxTime = 1.6;
@@ -1710,8 +1860,8 @@
       p.invulnTimer = 1.5;
       p.shieldTimer = 1.5;
       p.shieldMaxTime = 1.5;
-      p.vy = -175;
-      p.vx = knockDir * 100;
+      p.vy = p.inWater ? -95 : -175;
+      p.vx = knockDir * (p.inWater ? 75 : 100);
       p.isBackflipping = false;
       p.jumpCount = Math.min(p.jumpCount, CONFIG.MAX_JUMPS - 1);
       p.energy = Math.max(p.energy, CONFIG.AIR_JUMP_COST);
@@ -1731,8 +1881,8 @@
 
     p.invulnTimer = 1.5;
     p.shieldTimer = 0;
-    p.vy = -195;
-    p.vx = knockDir * 120;
+    p.vy = p.inWater ? -105 : -195;
+    p.vx = knockDir * (p.inWater ? 80 : 120);
     p.isBackflipping = false;
     p.jumpCount = Math.min(p.jumpCount, CONFIG.MAX_JUMPS - 1);
     p.energy = Math.max(p.energy, CONFIG.AIR_JUMP_COST);
@@ -1825,10 +1975,54 @@
 
     if (p.invulnTimer > 0) p.invulnTimer = Math.max(0, p.invulnTimer - dt);
     if (p.shieldTimer > 0) p.shieldTimer = Math.max(0, p.shieldTimer - dt);
+    if (p.breachTimer > 0) {
+      p.breachTimer = p.vy >= 0 ? 0 : Math.max(0, p.breachTimer - dt);
+    }
+
+    // Check if player is inside a swimmable water zone
+    const pxMid = p.x + p.w / 2;
+    const pyTorso = p.y + p.h * 0.55;
+    let activeSwim = null;
+    if (p.breachTimer <= 0) {
+      for (const liq of state.liquids) {
+        if (liq.swim && pxMid > liq.x && pxMid < liq.x + liq.w && pyTorso > liq.y) {
+          activeSwim = liq;
+          break;
+        }
+      }
+    }
+    const wasInWater = p.inWater;
+    p.inWater = !!activeSwim;
+    if (p.inWater && !wasInWater) {
+      Sound.splash();
+      spawnBurst(pxMid, activeSwim.y + 2, '#38bdf8', 10, 75);
+      spawnBurst(pxMid, activeSwim.y + 2, '#e0f2fe', 6, 55);
+      if (p.vy > 0) p.vy *= 0.35;
+      p.isBackflipping = false;
+      p.jumpCount = 0;
+      p.bulletCombo = 0;
+      p.clearedPlants.clear();
+    } else if (!p.inWater && wasInWater) {
+      spawnBurst(pxMid, p.y + p.h, '#7dd3fc', 7, 65);
+    }
 
     // --- 1. Player Horizontal Movement ---
     const moveDir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
-    if (moveDir !== 0) {
+    if (p.inWater) {
+      if (moveDir !== 0) {
+        p.facing = moveDir;
+        p.vx += moveDir * CONFIG.SWIM_ACCEL * dt;
+        if (Math.abs(p.vx) > CONFIG.SWIM_SPEED) {
+          p.vx = Math.sign(p.vx) * CONFIG.SWIM_SPEED;
+        }
+      } else {
+        if (Math.abs(p.vx) <= CONFIG.SWIM_DRAG * dt) {
+          p.vx = 0;
+        } else {
+          p.vx -= Math.sign(p.vx) * CONFIG.SWIM_DRAG * dt;
+        }
+      }
+    } else if (moveDir !== 0) {
       p.facing = moveDir;
       const accel = p.onGround ? CONFIG.GROUND_ACCEL : CONFIG.AIR_ACCEL;
       p.vx += moveDir * accel * dt;
@@ -1844,86 +2038,159 @@
       }
     }
 
-    // --- 2. Coyote Time, Jump Buffer, Multi-Jump (up to 5x) & Energy Recovery Curve ---
+    // --- 2. Coyote Time, Jump Buffer, Multi-Jump (up to 5x), Swimming & Energy Recovery ---
     if (p.energyFlashTimer > 0) p.energyFlashTimer = Math.max(0, p.energyFlashTimer - dt);
     if (p.energyWarnTimer > 0) p.energyWarnTimer = Math.max(0, p.energyWarnTimer - dt);
 
-    if (p.onGround) {
-      p.coyoteTimer = CONFIG.COYOTE_TIME;
+    if (p.inWater) {
+      p.coyoteTimer = 0;
+      p.jumpBuffer = 0;
       p.jumpCount = 0;
       p.isBackflipping = false;
-      p.bulletCombo = 0;
-      p.clearedPlants.clear();
-    } else {
-      p.coyoteTimer = Math.max(0, p.coyoteTimer - dt);
-    }
+      p.energy = Math.min(CONFIG.MAX_ENERGY, p.energy + 70 * dt);
+      p.energyDelay = 0;
+      p.recoveryTime = 0;
 
-    // Energy recovery curve (brief pause after spend, then ease-in acceleration back to full)
-    if (p.energy < CONFIG.MAX_ENERGY) {
-      if (p.energyDelay > 0) {
-        p.energyDelay = Math.max(0, p.energyDelay - dt);
-        p.recoveryTime = 0;
+      const nearSurface = p.y < activeSwim.y + 12;
+      if (keys.jumpPressed) {
+        if (nearSurface) {
+          // Breach leap cleanly out of the water onto docks/islands!
+          p.vy = CONFIG.SWIM_BREACH_VEL;
+          p.breachTimer = 0.24;
+          p.jumpCount = 1;
+          p.inWater = false;
+          Sound.jump();
+          spawnBurst(pxMid, activeSwim.y + 2, '#e0f2fe', 8, 80);
+        } else {
+          // Crisp underwater swim stroke!
+          p.vy = CONFIG.SWIM_STROKE_VEL;
+          p.swimAnim += 0.9;
+          Sound.swim();
+          for (let i = 0; i < 3; i++) {
+            state.particles.push({
+              x: pxMid - p.facing * 5 + (Math.random() - 0.5) * 4,
+              y: p.y + 8 + Math.random() * 6,
+              vx: -p.facing * (14 + Math.random() * 14),
+              vy: -18 - Math.random() * 16,
+              size: Math.random() < 0.5 ? 2 : 1,
+              color: '#e0f2fe',
+              life: 0.45 + Math.random() * 0.25,
+              maxLife: 0.7,
+              gravity: -48,
+            });
+          }
+        }
+      } else if (keys.jumpHeld) {
+        // Gentle continuous swim up when holding jump/up
+        if (nearSurface && p.y < activeSwim.y + 1) {
+          p.vy = Math.max(p.vy, -18);
+        } else if (p.vy > CONFIG.SWIM_HOLD_VEL) {
+          p.vy = Math.max(CONFIG.SWIM_HOLD_VEL, p.vy - 340 * dt);
+        }
+      } else if (keys.down) {
+        // Dive faster when holding down/S
+        p.vy = Math.min(CONFIG.SWIM_DIVE_SPEED, p.vy + 290 * dt);
       } else {
-        p.recoveryTime += dt;
-        const groundRate = Math.min(62, 12 + 28 * Math.pow(p.recoveryTime, 1.5));
-        const rate = p.onGround ? groundRate : groundRate * 0.22;
-        p.energy = Math.min(CONFIG.MAX_ENERGY, p.energy + rate * dt);
+        // Gentle underwater sink
+        p.vy = Math.min(CONFIG.SWIM_MAX_FALL, p.vy + CONFIG.SWIM_GRAVITY * dt);
+      }
+
+      // Swim animation & rising bubbles
+      const swimSpd = Math.hypot(p.vx, p.vy);
+      p.swimAnim += dt * (swimSpd > 28 ? 6.5 : 3.2);
+      p.swimBubbleTimer -= dt;
+      if (p.swimBubbleTimer <= 0) {
+        p.swimBubbleTimer = 0.36 + Math.random() * 0.35;
+        state.particles.push({
+          x: pxMid + p.facing * 4,
+          y: p.y + 5,
+          vx: (Math.random() - 0.5) * 10,
+          vy: -22 - Math.random() * 14,
+          size: Math.random() < 0.4 ? 2 : 1,
+          color: '#bae6fd',
+          life: 0.55 + Math.random() * 0.3,
+          maxLife: 0.85,
+          gravity: -42,
+        });
       }
     } else {
-      p.recoveryTime = 0;
-    }
-
-    if (keys.jumpPressed) {
-      p.jumpBuffer = CONFIG.JUMP_BUFFER;
-    } else {
-      p.jumpBuffer = Math.max(0, p.jumpBuffer - dt);
-    }
-
-    if (p.jumpBuffer > 0) {
-      if (p.coyoteTimer > 0) {
-        // 1st Jump (Ground / Coyote - free!)
-        p.vy = CONFIG.JUMP_VEL;
-        p.onGround = false;
-        p.coyoteTimer = 0;
-        p.jumpBuffer = 0;
-        p.jumpCount = 1;
-        Sound.jump();
-        spawnDust(p.x + p.w / 2, p.y + p.h, 5);
+      if (p.onGround) {
+        p.coyoteTimer = CONFIG.COYOTE_TIME;
+        p.jumpCount = 0;
+        p.isBackflipping = false;
+        p.bulletCombo = 0;
+        p.clearedPlants.clear();
       } else {
-        const nextJump = Math.max(1, p.jumpCount) + 1;
-        if (nextJump <= CONFIG.MAX_JUMPS && p.energy >= CONFIG.AIR_JUMP_COST) {
-          // Mid-air Tornado Multi-Jump (2x, 3x, 4x, 5x)!
-          p.jumpCount = nextJump;
-          const airNum = p.jumpCount - 1;
-          p.energy = Math.max(0, p.energy - CONFIG.AIR_JUMP_COST);
-          p.energyDelay = p.energy < 1 ? CONFIG.ENERGY_EXHAUST_DELAY : CONFIG.ENERGY_DELAY;
+        p.coyoteTimer = Math.max(0, p.coyoteTimer - dt);
+      }
+
+      // Energy recovery curve (brief pause after spend, then ease-in acceleration back to full)
+      if (p.energy < CONFIG.MAX_ENERGY) {
+        if (p.energyDelay > 0) {
+          p.energyDelay = Math.max(0, p.energyDelay - dt);
           p.recoveryTime = 0;
-          const taper = Math.max(0.84, 1 - (airNum - 1) * 0.045);
-          p.vy = CONFIG.DOUBLE_FLIP_VEL * CONFIG.flipHeightMult * taper;
-          p.isBackflipping = true;
-          p.flipProgress = 0;
-          p.flipDir = p.facing;
+        } else {
+          p.recoveryTime += dt;
+          const groundRate = Math.min(62, 12 + 28 * Math.pow(p.recoveryTime, 1.5));
+          const rate = p.onGround ? groundRate : groundRate * 0.22;
+          p.energy = Math.min(CONFIG.MAX_ENERGY, p.energy + rate * dt);
+        }
+      } else {
+        p.recoveryTime = 0;
+      }
+
+      if (keys.jumpPressed) {
+        p.jumpBuffer = CONFIG.JUMP_BUFFER;
+      } else {
+        p.jumpBuffer = Math.max(0, p.jumpBuffer - dt);
+      }
+
+      if (p.jumpBuffer > 0) {
+        if (p.coyoteTimer > 0) {
+          // 1st Jump (Ground / Coyote - free!)
+          p.vy = CONFIG.JUMP_VEL;
+          p.onGround = false;
+          p.coyoteTimer = 0;
           p.jumpBuffer = 0;
-          Sound.doubleBackflip(p.jumpCount);
-          const burstColors = ['#a78bfa', '#c084fc', '#e879f9', '#facc15'];
-          spawnBurst(p.x + p.w / 2, p.y + p.h, burstColors[Math.min(3, airNum - 1)], 10, 65);
-          if (p.jumpCount === 3) addPopup(p.x + p.w / 2, p.y - 6, 'TRIPLE!', '#c084fc');
-          else if (p.jumpCount === 4) addPopup(p.x + p.w / 2, p.y - 6, 'QUAD!', '#e879f9');
-          else if (p.jumpCount === 5) addPopup(p.x + p.w / 2, p.y - 6, '5x MAX!', '#fde047');
-        } else if (keys.jumpPressed && nextJump <= CONFIG.MAX_JUMPS) {
-          // Out of energy feedback
-          p.energyWarnTimer = 0.24;
+          p.jumpCount = 1;
+          Sound.jump();
+          spawnDust(p.x + p.w / 2, p.y + p.h, 5);
+        } else {
+          const nextJump = Math.max(1, p.jumpCount) + 1;
+          if (nextJump <= CONFIG.MAX_JUMPS && p.energy >= CONFIG.AIR_JUMP_COST) {
+            // Mid-air Tornado Multi-Jump (2x, 3x, 4x, 5x)!
+            p.jumpCount = nextJump;
+            const airNum = p.jumpCount - 1;
+            p.energy = Math.max(0, p.energy - CONFIG.AIR_JUMP_COST);
+            p.energyDelay = p.energy < 1 ? CONFIG.ENERGY_EXHAUST_DELAY : CONFIG.ENERGY_DELAY;
+            p.recoveryTime = 0;
+            const taper = Math.max(0.84, 1 - (airNum - 1) * 0.045);
+            p.vy = CONFIG.DOUBLE_FLIP_VEL * CONFIG.flipHeightMult * taper;
+            p.isBackflipping = true;
+            p.flipProgress = 0;
+            p.flipDir = p.facing;
+            p.jumpBuffer = 0;
+            Sound.doubleBackflip(p.jumpCount);
+            const burstColors = ['#a78bfa', '#c084fc', '#e879f9', '#facc15'];
+            spawnBurst(p.x + p.w / 2, p.y + p.h, burstColors[Math.min(3, airNum - 1)], 10, 65);
+            if (p.jumpCount === 3) addPopup(p.x + p.w / 2, p.y - 6, 'TRIPLE!', '#c084fc');
+            else if (p.jumpCount === 4) addPopup(p.x + p.w / 2, p.y - 6, 'QUAD!', '#e879f9');
+            else if (p.jumpCount === 5) addPopup(p.x + p.w / 2, p.y - 6, '5x MAX!', '#fde047');
+          } else if (keys.jumpPressed && nextJump <= CONFIG.MAX_JUMPS) {
+            // Out of energy feedback
+            p.energyWarnTimer = 0.24;
+          }
         }
       }
-    }
 
-    // Variable jump cut on release (only for normal jump, keep full majestic backflip arc!)
-    if (!keys.jumpHeld && p.vy < -115 && !p.isBackflipping) {
-      p.vy *= 0.86;
-    }
+      // Variable jump cut on release (only for normal jump, keep full majestic backflip arc!)
+      if (!keys.jumpHeld && p.vy < -115 && !p.isBackflipping) {
+        p.vy *= 0.86;
+      }
 
-    // Gravity
-    p.vy = Math.min(CONFIG.MAX_FALL, p.vy + CONFIG.GRAVITY * dt);
+      // Gravity
+      p.vy = Math.min(CONFIG.MAX_FALL, p.vy + CONFIG.GRAVITY * dt);
+    }
 
     // Save previous bottom for generous bullet stomping
     const prevBottom = p.y + p.h;
@@ -2018,7 +2285,7 @@
     }
 
     // Run anim clock, footstep dust & speed lines!
-    if (p.onGround && Math.abs(p.vx) > 8) {
+    if (p.onGround && !p.inWater && Math.abs(p.vx) > 8) {
       p.animTime += dt * (Math.abs(p.vx) / 11.5);
       const speedRatio = Math.abs(p.vx) / CONFIG.MOVE_SPEED;
       if (speedRatio > 0.52) {
@@ -2066,8 +2333,31 @@
       if (sl.life <= 0) p.speedLines.splice(i, 1);
     }
 
-    // --- 2b. Water & Lava pools in gaps ---
+    // --- 2b. Water & Lava pools in gaps (and ambient bubbles in swimmable water) ---
     for (const liq of state.liquids) {
+      if (liq.swim) {
+        if (liq.x + liq.w > state.cameraX - 40 && liq.x < state.cameraX + CONFIG.VIRTUAL_W + 40) {
+          liq.bubbleTimer -= dt;
+          if (liq.bubbleTimer <= 0) {
+            liq.bubbleTimer = 0.28 + Math.random() * 0.4;
+            const bx = Math.max(liq.x + 8, state.cameraX) + Math.random() * Math.min(CONFIG.VIRTUAL_W, liq.w - 16);
+            if (bx > liq.x + 4 && bx < liq.x + liq.w - 4) {
+              state.particles.push({
+                x: bx,
+                y: 13 * T - 2,
+                vx: (Math.random() - 0.5) * 8,
+                vy: -20 - Math.random() * 16,
+                size: Math.random() < 0.35 ? 2 : 1,
+                color: '#bae6fd',
+                life: 1.2 + Math.random() * 0.8,
+                maxLife: 2.0,
+                gravity: -16,
+              });
+            }
+          }
+        }
+        continue;
+      }
       if (liq.tide) {
         // Eight-second cycle, from below the lip to two tiles above it.
         liq.y = (10.5 + 1.5 * Math.cos(state.time * Math.PI / 4)) * T;
@@ -2470,7 +2760,7 @@
           b.stomped = true;
           b.vy = 60;
           p.y = b.y - p.h;
-          p.vy = CONFIG.BULLET_BOUNCE_VEL;
+          p.vy = p.inWater ? -155 : CONFIG.BULLET_BOUNCE_VEL;
           p.jumpCount = 1; // Refresh air multi-jump chain on bounce!
           p.energy = Math.min(CONFIG.MAX_ENERGY, p.energy + CONFIG.BOUNCE_ENERGY);
           p.energyDelay = 0;
@@ -3119,8 +3409,96 @@
     }
   }
 
+  function drawSwimWaterBack() {
+    for (const liq of state.liquids) {
+      if (!liq.swim) continue;
+      if (liq.x + liq.w < state.cameraX - 16 || liq.x > state.cameraX + CONFIG.VIRTUAL_W + 16) continue;
+      const x0 = Math.max(Math.floor(liq.x), Math.floor(state.cameraX) - 4);
+      const x1 = Math.min(Math.ceil(liq.x + liq.w), Math.ceil(state.cameraX + CONFIG.VIRTUAL_W) + 4);
+      const w = x1 - x0;
+      if (w <= 0) continue;
+      const y0 = Math.floor(liq.y);
+      const h = CONFIG.VIRTUAL_H + 24 - y0;
+
+      // Translucent tropical ocean depth bands
+      ctx.fillStyle = 'rgba(14, 165, 233, 0.52)';
+      ctx.fillRect(x0, y0, w, 34);
+      ctx.fillStyle = 'rgba(3, 105, 161, 0.62)';
+      ctx.fillRect(x0, y0 + 34, w, 46);
+      ctx.fillStyle = 'rgba(12, 74, 110, 0.72)';
+      ctx.fillRect(x0, y0 + 80, w, Math.max(0, h - 80));
+
+      // Diagonal sunlit water rays
+      ctx.fillStyle = 'rgba(224, 242, 254, 0.11)';
+      const firstRay = Math.floor(x0 / 48) * 48;
+      for (let rx = firstRay; rx < x1 + 48; rx += 48) {
+        const shift = Math.round(Math.sin(state.time * 0.9 + rx * 0.05) * 4);
+        for (let step = 0; step < 12; step++) {
+          ctx.fillRect(rx + shift + step * 2, y0 + 2 + step * 9, 10, 9);
+        }
+      }
+
+      // Swaying pixel kelp stalks along the seafloor
+      const seabedY = 13 * CONFIG.TILE;
+      const firstKelp = Math.floor(Math.max(liq.x + 12, x0 - 16) / 36) * 36 + 14;
+      for (let kx = firstKelp; kx < Math.min(liq.x + liq.w - 12, x1 + 16); kx += 36) {
+        const segs = 5 + ((kx * 7) % 4);
+        for (let s = 0; s < segs; s++) {
+          const sway = Math.round(Math.sin(state.time * 2.4 + kx * 0.1 + s * 0.7) * (1 + s * 0.35));
+          ctx.fillStyle = s % 2 === 0 ? '#0d9488' : '#14b8a6';
+          ctx.fillRect(kx + sway, seabedY - (s + 1) * 5, 3, 5);
+          if (s > 0 && s % 2 === 1) {
+            ctx.fillStyle = '#2dd4bf';
+            ctx.fillRect(kx + sway + (s % 4 === 1 ? 3 : -2), seabedY - (s + 1) * 5 + 1, 2, 2);
+          }
+        }
+      }
+    }
+  }
+
+  function drawSwimWaterFront() {
+    for (const liq of state.liquids) {
+      if (!liq.swim) continue;
+      if (liq.x + liq.w < state.cameraX - 16 || liq.x > state.cameraX + CONFIG.VIRTUAL_W + 16) continue;
+      const x0 = Math.max(Math.floor(liq.x), Math.floor(state.cameraX) - 4);
+      const x1 = Math.min(Math.ceil(liq.x + liq.w), Math.ceil(state.cameraX + CONFIG.VIRTUAL_W) + 4);
+      const w = x1 - x0;
+      if (w <= 0) continue;
+      const y0 = Math.floor(liq.y);
+      const h = CONFIG.VIRTUAL_H + 24 - y0;
+
+      // Subtle aqua glaze over submerged sprites so the water reads clearly
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.16)';
+      ctx.fillRect(x0, y0 + 2, w, h);
+
+      // Crisp animated foam wave crest at waterline
+      for (let wx = x0; wx < x1; wx += 2) {
+        const cw = Math.min(2, x1 - wx);
+        const wave = Math.round(Math.sin(state.time * 4.2 + wx * 0.14) * 1.4);
+        const wy = y0 + wave;
+        ctx.fillStyle = '#e0f2fe';
+        ctx.fillRect(wx, wy, cw, 1);
+        ctx.fillStyle = '#7dd3fc';
+        ctx.fillRect(wx, wy + 1, cw, 1);
+      }
+
+      // Drifting surface shimmer highlights
+      ctx.fillStyle = 'rgba(224, 242, 254, 0.42)';
+      const drift = Math.floor(state.time * 14) % 24;
+      const startShimmer = Math.floor(x0 / 24) * 24;
+      for (let sx = startShimmer; sx < x1; sx += 24) {
+        const px = sx + drift;
+        if (px >= x0 && px + 5 <= x1) {
+          ctx.fillRect(px, y0 + 7, 5, 1);
+          ctx.fillRect(px + 6, y0 + 18, 4, 1);
+        }
+      }
+    }
+  }
+
   function drawLiquids() {
     for (const liq of state.liquids) {
+      if (liq.swim) continue;
       const margin = liq.tide ? OVERFLOW_REACH : 16;
       if (liq.x + liq.w < state.cameraX - margin || liq.x > state.cameraX + CONFIG.VIRTUAL_W + margin) continue;
       if (liq.tide) drawOverflow(liq);
@@ -3393,6 +3771,14 @@
       ctx.fillRect(-10, ringY1, 20, 1);
       ctx.fillStyle = 'rgba(196, 181, 253, 0.75)';
       ctx.fillRect(-8, ringY2, 16, 1);
+    } else if (p.inWater) {
+      // Horizontal swimming pose with goggles & flutter kick!
+      const spr = Math.floor(p.swimAnim) % 2 === 0 ? PLAYER_SPRITES.swim1 : PLAYER_SPRITES.swim2;
+      const pitch = Math.max(-0.34, Math.min(0.34, p.vy / 250));
+      ctx.translate(cx, cy);
+      if (p.facing < 0) ctx.scale(-1, 1);
+      ctx.rotate(pitch);
+      ctx.drawImage(spr, -11, -7);
     } else {
       let spr = PLAYER_SPRITES.idle;
       let runLean = 0;
@@ -3540,11 +3926,11 @@
 
       ctx.font = 'bold 6px "Courier New", monospace';
       ctx.textAlign = 'left';
-      ctx.fillStyle = p.energyFlashTimer > 0 ? '#fde047' : '#e2e8f0';
-      ctx.fillText(p.energyFlashTimer > 0 ? 'ENERGY +' : 'ENERGY', barX, boxY + 7);
+      ctx.fillStyle = p.inWater ? '#7dd3fc' : (p.energyFlashTimer > 0 ? '#fde047' : '#e2e8f0');
+      ctx.fillText(p.inWater ? 'SWIMMING' : (p.energyFlashTimer > 0 ? 'ENERGY +' : 'ENERGY'), barX, boxY + 7);
       ctx.textAlign = 'right';
-      ctx.fillStyle = jumpsLeft > 1 ? '#c4b5fd' : (jumpsLeft === 1 ? '#fde68a' : '#f87171');
-      ctx.fillText(`JUMPS:${jumpsLeft}/${CONFIG.MAX_JUMPS}`, boxX + boxW - 4, boxY + 7);
+      ctx.fillStyle = p.inWater ? '#bae6fd' : (jumpsLeft > 1 ? '#c4b5fd' : (jumpsLeft === 1 ? '#fde68a' : '#f87171'));
+      ctx.fillText(p.inWater ? 'TAP JUMP' : `JUMPS:${jumpsLeft}/${CONFIG.MAX_JUMPS}`, boxX + boxW - 4, boxY + 7);
 
       // Bar background
       ctx.fillStyle = '#1e293b';
@@ -3623,6 +4009,7 @@
     }
     ctx.translate(sx, sy);
 
+    drawSwimWaterBack();
     drawSolids(def.theme);
     drawHills(def.hills || [], def.theme);
     drawCoinsSignsFlags();
@@ -3634,6 +4021,7 @@
     drawLavaGlobs();
     drawCannonsAndBullets();
     drawPlayer();
+    drawSwimWaterFront();
     drawParticlesAndPopups();
 
     ctx.restore();
@@ -3734,6 +4122,7 @@
     }
     if (code === 'ArrowLeft' || code === 'KeyA') keys.left = true;
     if (code === 'ArrowRight' || code === 'KeyD') keys.right = true;
+    if (code === 'ArrowDown' || code === 'KeyS') keys.down = true;
     if (code === 'Space' || code === 'ArrowUp' || code === 'KeyW') {
       if (state.screen !== 'playing') {
         handleConfirm();
@@ -3761,6 +4150,7 @@
     const code = e.code;
     if (code === 'ArrowLeft' || code === 'KeyA') keys.left = false;
     if (code === 'ArrowRight' || code === 'KeyD') keys.right = false;
+    if (code === 'ArrowDown' || code === 'KeyS') keys.down = false;
     if (code === 'Space' || code === 'ArrowUp' || code === 'KeyW') keys.jumpHeld = false;
   });
 
