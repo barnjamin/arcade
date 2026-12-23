@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <title>Battlezone • Backyard Boys Club</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -173,70 +173,116 @@
     font-weight: 700;
   }
 
-  .touch-controls {
-    display: none;
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 12px;
-    padding: 0 14px;
-    justify-content: space-between;
-    align-items: flex-end;
-    pointer-events: none;
-    z-index: 5;
+  .touch-controls, .tank .topbar .mobile-action { display: none; }
+  .settings { display: contents; }
+  @media (pointer: coarse), (max-width: 720px), (max-height: 500px) {
+    body.game.tank {
+      overflow: hidden;
+      overscroll-behavior: none;
+      background: #080a1a;
+    }
+    .arcade-shell {
+      position: fixed;
+      inset: 0;
+      height: 100vh;
+      height: 100dvh;
+      max-width: none;
+      padding: env(safe-area-inset-top) 0 0;
+      gap: 0;
+      background: #080a1a;
+      touch-action: none;
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+    }
+    .topbar {
+      position: relative;
+      z-index: 6;
+      padding: 4px max(6px, env(safe-area-inset-right)) 4px max(6px, env(safe-area-inset-left));
+      flex-wrap: nowrap;
+      gap: 4px;
+    }
+    .game.tank .brand-group, .top-actions { gap: 5px; flex-wrap: nowrap; }
+    .game.tank .topbar :is(a,button) {
+      min-height: 36px;
+      min-width: 36px;
+      padding: 4px 6px;
+      display: grid;
+      place-items: center;
+      white-space: nowrap;
+    }
+    .game.tank .topbar [hidden], .controls-bar { display: none; }
+    .game.tank .title-badge { font-size: 19px; }
+    .tank .byline { font-size: 14px; }
+    .settings {
+      display: none;
+      position: absolute;
+      top: 100%;
+      right: max(6px, env(safe-area-inset-right));
+      padding: 8px;
+      background: #080a1a;
+      border: 1px solid #8057cc;
+      gap: 6px;
+    }
+    .settings.open { display: grid; }
+    .canvas-frame {
+      flex: 1;
+      min-height: 0;
+      max-height: none;
+      aspect-ratio: auto;
+      border: none;
+      border-radius: 0;
+      box-shadow: none;
+    }
+    .touch-controls {
+      --pad: clamp(108px, 33vmin, 162px);
+      display: flex;
+      position: absolute;
+      bottom: max(14px, env(safe-area-inset-bottom));
+      left: max(16px, env(safe-area-inset-left));
+      right: max(16px, env(safe-area-inset-right));
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+    }
+    .joystick, .touch-fire {
+      width: var(--pad);
+      aspect-ratio: 1;
+      border: 2px solid currentColor;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      pointer-events: auto;
+      touch-action: none;
+      box-shadow: inset 0 0 18px #42dbff33, 0 2px 10px #02072680;
+    }
+    .joystick {
+      color: #68e6ff;
+      background:
+        linear-gradient(#68e6ff66, #68e6ff66) center / 2px 88% no-repeat,
+        linear-gradient(#68e6ff66, #68e6ff66) center / 88% 2px no-repeat,
+        #050c29a8;
+    }
+    .stick {
+      width: 43%;
+      aspect-ratio: 1;
+      border: 2px solid currentColor;
+      border-radius: 50%;
+      background: radial-gradient(circle at 45% 35%, #46c9eb, #1365a7 63%, #19376a);
+      box-shadow: 0 0 12px #42dbff77;
+      pointer-events: none;
+    }
+    .touch-fire {
+      width: calc(var(--pad) * .77);
+      background: #350d32c9;
+      color: #ff82e0;
+      font: 30px var(--pixel);
+      box-shadow: inset 0 0 18px #ff64d84d, 0 2px 10px #02072680;
+    }
+    .touch-fire.pressed { background: #ff64d8; color: #080a1a; }
   }
-  .touch-group {
-    display: flex;
-    gap: 8px;
-    pointer-events: auto;
-  }
-  .touch-pad {
-    display: grid;
-    grid-template-columns: repeat(3, 46px);
-    grid-template-rows: repeat(2, 46px);
-    gap: 6px;
-    pointer-events: auto;
-  }
-  .touch-btn {
-    background: rgba(10, 15, 38, 0.65);
-    border: 2px solid rgba(92, 222, 255, 0.6);
-    color: #79eeff;
-    font-family: inherit;
-    font-size: 14px;
-    font-weight: 700;
-    border-radius: 6px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    touch-action: none;
-  }
-  .touch-btn:active, .touch-btn.pressed {
-    background: rgba(60, 160, 255, 0.35);
-    color: #ffffff;
-  }
-  .touch-fire {
-    width: 84px;
-    height: 84px;
-    border-radius: 50%;
-    border-color: rgba(248, 113, 113, 0.75);
-    color: #fca5a5;
-    background: rgba(48, 10, 10, 0.55);
-  }
-  .touch-fire:active, .touch-fire.pressed {
-    background: rgba(239, 68, 68, 0.45);
-    color: #ffffff;
-  }
-
-  @media (hover: none) and (pointer: coarse), (max-width: 720px) {
-    .touch-controls { display: flex; }
-    .controls-bar { font-size: 11px; }
-  }
-  @media (max-width: 720px) {
-    .canvas-frame { aspect-ratio: 5 / 4; max-height: none; }
-    .touch-controls { bottom: 6px; padding: 0 6px; }
-    .touch-pad { grid-template-columns: repeat(3, 38px); grid-template-rows: repeat(2, 38px); }
-    .touch-fire { width: 64px; height: 64px; }
-    .top-actions { flex-wrap: wrap; }
+  @media (max-width: 359px) {
+    .game.tank .title-badge { font-size: 15px; }
+    .game.tank .topbar :is(a,button) { padding-inline: 4px; font-size: 16px; }
   }
 </style>
 <link rel="stylesheet" href="club.css">
@@ -249,11 +295,23 @@
       <div><div class="title-badge">BATTLEZONE</div><span class="byline">by Ben</span></div>
     </div>
     <div class="top-actions">
-      <button class="btn" id="btnControls" title="Switch between Standard WASD/Arrows and Classic Dual-Tread controls">DRIVE: STD</button>
-      <button class="btn active" id="btnCrt">CRT: ON (C)</button>
-      <button class="btn active" id="btnMute">SOUND: ON (M)</button>
+      <div class="settings" id="settings">
+        <button class="btn" id="btnControls" title="Switch between Standard WASD/Arrows and Classic Dual-Tread controls">DRIVE: STD</button>
+        <button class="btn active" id="btnCrt">CRT: ON (C)</button>
+        <button class="btn active" id="btnMute">SOUND: ON (M)</button>
+        <button class="btn" id="btnRestart">RESTART (R)</button>
+      </div>
       <button class="btn" id="btnPause">PAUSE (P)</button>
-      <button class="btn" id="btnRestart">RESTART (R)</button>
+      <button class="mobile-action" id="btnFull" aria-label="Enter fullscreen">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M2 8V2H8 M12 2H18V8 M18 12V18H12 M8 18H2V12"/>
+        </svg>
+      </button>
+      <button class="mobile-action" id="btnMenu" aria-label="Settings" aria-controls="settings" aria-expanded="false">
+        <svg width="20" height="20" viewBox="0 0 20 20" stroke="currentColor" stroke-width="2">
+          <path d="M2 5H18 M2 10H18 M2 15H18"/>
+        </svg>
+      </button>
     </div>
   </div>
 
@@ -262,17 +320,10 @@
     <div class="crt-overlay" id="crtOverlay"></div>
 
     <div class="touch-controls" id="touchControls">
-      <div class="touch-pad">
-        <div></div>
-        <button class="touch-btn" data-key="up">&uarr;</button>
-        <div></div>
-        <button class="touch-btn" data-key="left">&larr;</button>
-        <button class="touch-btn" data-key="down">&darr;</button>
-        <button class="touch-btn" data-key="right">&rarr;</button>
+      <div class="joystick" aria-label="Drive and steer" role="group">
+        <div class="stick"></div>
       </div>
-      <div class="touch-group">
-        <button class="touch-btn touch-fire" data-key="fire">FIRE</button>
-      </div>
+      <button class="touch-fire">FIRE</button>
     </div>
   </div>
 
@@ -339,21 +390,26 @@
   const btnPause = document.getElementById('btnPause');
   const btnRestart = document.getElementById('btnRestart');
   const controlsHint = document.getElementById('controlsHint');
+  const mobile = matchMedia('(pointer: coarse), (max-width: 720px), (max-height: 500px)');
 
   let viewW = 960;
   let viewH = 540;
   let dpr = 1;
+  let hudInset = 0;
 
   function resizeCanvas() {
     const rect = canvas.getBoundingClientRect();
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (!rect.width || !rect.height) return;
     viewW = Math.max(560, Math.round(rect.width || 960));
+    dpr = Math.min(window.devicePixelRatio || 1, 2) * rect.width / viewW;
+    const barStyle = getComputedStyle(document.querySelector('.topbar'));
+    hudInset = Math.max(parseFloat(barStyle.paddingLeft), parseFloat(barStyle.paddingRight)) * viewW / rect.width;
     viewH = Math.round(viewW * rect.height / rect.width);
     canvas.width = Math.round(viewW * dpr);
     canvas.height = Math.round(viewH * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
-  window.addEventListener('resize', resizeCanvas);
+  new ResizeObserver(resizeCanvas).observe(canvas);
   resizeCanvas();
 
   // =========================================================================
@@ -1013,7 +1069,7 @@
 
   // Input state
   const keys = Object.create(null);
-  const touchState = { up: false, down: false, left: false, right: false, fire: false };
+  const touchState = { throttle: 0, steer: 0, fire: false };
   let fireQueued = false;
 
   // =========================================================================
@@ -1239,6 +1295,7 @@
   }
 
   function resetGame(startImmediately = true) {
+    clearTouch();
     score = 0;
     lives = 3;
     nextExtraLifeIdx = 0;
@@ -1338,14 +1395,20 @@
 
   window.addEventListener('blur', () => {
     for (const k in keys) keys[k] = false;
-    touchState.up = touchState.down = touchState.left = touchState.right = touchState.fire = false;
+    clearTouch();
     if (mode === 'playing') {
       mode = 'paused';
       updateButtons();
     }
   });
 
+  let fullscreenOnTap = false;
+  canvas.addEventListener('click', () => {
+    if (fullscreenOnTap && !document.fullscreenElement) toggleFullscreen();
+    fullscreenOnTap = false;
+  });
   canvas.addEventListener('pointerdown', (e) => {
+    fullscreenOnTap = mode === 'title' && mobile.matches && document.fullscreenEnabled;
     AudioEngine.ensureInit();
     if (mode === 'title' || mode === 'gameover') {
       resetGame(true);
@@ -1361,29 +1424,108 @@
     }
   });
 
-  // Touch buttons
-  document.querySelectorAll('.touch-btn').forEach((btn) => {
-    const key = btn.dataset.key;
-    const setVal = (v) => {
-      AudioEngine.ensureInit();
-      touchState[key] = v;
-      btn.classList.toggle('pressed', v);
-      if (v && key === 'fire') {
-        if (mode === 'title' || mode === 'gameover') resetGame(true);
-        else fireQueued = true;
-      }
-    };
-    btn.addEventListener('pointerdown', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      setVal(true);
+  const pad = document.querySelector('.joystick');
+  const stick = pad.querySelector('.stick');
+  const fire = document.querySelector('.touch-fire');
+  let stickPointer = null;
+  let firePointer = null;
+
+  function moveStick(e) {
+    if (e.pointerId !== stickPointer) return;
+    const rect = pad.getBoundingClientRect();
+    const dx = e.clientX - rect.left - rect.width / 2;
+    const dy = e.clientY - rect.top - rect.height / 2;
+    const travel = (rect.width - stick.offsetWidth) / 2;
+    const scale = Math.max(travel, Math.hypot(dx, dy));
+    const x = dx / scale, y = dy / scale;
+    stick.style.transform = `translate(${x * travel}px, ${y * travel}px)`;
+    // Ignore small off-axis movements when driving straight or pivoting.
+    const axis = v => Math.sign(v) * Math.max(0, (Math.abs(v) - 0.12) / 0.88);
+    touchState.steer = axis(x);
+    touchState.throttle = axis(-y);
+  }
+
+  function releaseStick() {
+    stickPointer = null;
+    touchState.throttle = touchState.steer = 0;
+    stick.style.transform = '';
+  }
+
+  function releaseFire() {
+    firePointer = null;
+    touchState.fire = false;
+    fire.classList.remove('pressed');
+  }
+
+  function clearTouch() {
+    releaseStick();
+    releaseFire();
+    fireQueued = false;
+  }
+
+  function beginTouch(e) {
+    e.preventDefault();
+    AudioEngine.ensureInit();
+    if (mode === 'title' || mode === 'gameover') resetGame(true);
+    if (mode === 'paused') togglePause();
+    e.currentTarget.setPointerCapture(e.pointerId);
+  }
+
+  pad.addEventListener('pointerdown', e => {
+    if (stickPointer !== null) return;
+    beginTouch(e);
+    stickPointer = e.pointerId;
+    moveStick(e);
+  });
+  pad.addEventListener('pointermove', moveStick);
+  fire.addEventListener('pointerdown', e => {
+    if (firePointer !== null) return;
+    beginTouch(e);
+    firePointer = e.pointerId;
+    fire.classList.add('pressed');
+    touchState.fire = fireQueued = true;
+  });
+  for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    pad.addEventListener(event, e => {
+      if (e.pointerId === stickPointer) releaseStick();
     });
-    btn.addEventListener('pointerup', (e) => {
-      e.preventDefault();
-      setVal(false);
+    fire.addEventListener(event, e => {
+      if (e.pointerId === firePointer) releaseFire();
     });
-    btn.addEventListener('pointercancel', () => setVal(false));
-    btn.addEventListener('pointerleave', () => setVal(false));
+  }
+  matchMedia('(orientation: landscape)').addEventListener('change', clearTouch);
+
+  const menu = document.getElementById('btnMenu');
+  const settings = document.getElementById('settings');
+  const full = document.getElementById('btnFull');
+  function setMenu(open) {
+    settings.classList.toggle('open', open);
+    menu.setAttribute('aria-expanded', String(open));
+  }
+  menu.addEventListener('click', () => setMenu(!settings.classList.contains('open')));
+  document.addEventListener('click', e => {
+    if (!menu.contains(e.target)) setMenu(false);
+  });
+  mobile.addEventListener('change', () => {
+    setMenu(false);
+    clearTouch();
+    updateButtons();
+  });
+
+  // Keep the edge-to-edge layout even where the browser disallows native fullscreen.
+  full.hidden = !document.fullscreenEnabled;
+  async function toggleFullscreen() {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+    } catch {
+      // Embedded browsers may deny the request. The viewport layout still works.
+    }
+  }
+  full.addEventListener('click', toggleFullscreen);
+  document.addEventListener('fullscreenchange', () => {
+    full.classList.toggle('active', !!document.fullscreenElement);
+    full.setAttribute('aria-label', document.fullscreenElement ? 'Exit fullscreen' : 'Enter fullscreen');
   });
 
   // Topbar buttons
@@ -1395,7 +1537,7 @@
     crtOverlay.classList.toggle('off', !crtEnabled);
     btnMute.textContent = soundMuted ? 'SOUND: OFF (M)' : 'SOUND: ON (M)';
     btnMute.classList.toggle('active', !soundMuted);
-    btnPause.textContent = mode === 'paused' ? 'RESUME (P)' : 'PAUSE (P)';
+    btnPause.textContent = (mode === 'paused' ? 'RESUME' : 'PAUSE') + (mobile.matches ? '' : ' (P)');
     btnPause.classList.toggle('active', mode === 'paused');
 
     if (dualTreadMode) {
@@ -1424,6 +1566,7 @@
   }
 
   function togglePause() {
+    clearTouch();
     if (mode === 'playing') mode = 'paused';
     else if (mode === 'paused') mode = 'playing';
     updateButtons();
@@ -1529,15 +1672,15 @@
       const r = rightFwd - rightBack;
       throttle = (l + r) * 0.5;
       steer = (l - r) * 0.65;
-      if (touchState.up) throttle = 1;
-      if (touchState.down) throttle = -1;
-      if (touchState.left) steer = -1;
-      if (touchState.right) steer = 1;
     } else {
-      if (keys.KeyW || keys.ArrowUp || touchState.up) throttle += 1;
-      if (keys.KeyS || keys.ArrowDown || touchState.down) throttle -= 1;
-      if (keys.KeyA || keys.ArrowLeft || touchState.left) steer -= 1;
-      if (keys.KeyD || keys.ArrowRight || touchState.right) steer += 1;
+      if (keys.KeyW || keys.ArrowUp) throttle += 1;
+      if (keys.KeyS || keys.ArrowDown) throttle -= 1;
+      if (keys.KeyA || keys.ArrowLeft) steer -= 1;
+      if (keys.KeyD || keys.ArrowRight) steer += 1;
+    }
+    if (stickPointer !== null) {
+      throttle = touchState.throttle;
+      steer = touchState.steer;
     }
 
     const targetTurn = steer * PLAYER_TURN_SPEED;
@@ -1908,9 +2051,9 @@
       shakeY = randRange(-mag, mag);
     }
 
-    const hudSplitY = Math.max(88, Math.round(viewH * 0.215));
+    const hudSplitY = mobile.matches ? clamp(viewH * 0.18, 65, 106) : Math.max(88, Math.round(viewH * 0.215));
     const horizonY = Math.round(viewH * 0.58 + recoilPitch * viewH * 0.65 + shakeY);
-    const focal = (viewW * 0.5) / FOV_TAN;
+    const focal = Math.max(viewW * 0.5 / FOV_TAN, viewH * 0.62);
 
     return {
       x: player.x,
@@ -2340,7 +2483,7 @@
       ctx.lineTo(cx + Math.cos(a) * radarR, radarY + Math.sin(a) * radarR);
     }
     // Forward FOV wedge (V-shape pointing up)
-    const fovHalf = (64 * Math.PI) / 180 / 2;
+    const fovHalf = Math.atan(viewW / (2 * cam.focal));
     ctx.moveTo(cx, radarY);
     ctx.lineTo(cx - Math.sin(fovHalf) * radarR, radarY - Math.cos(fovHalf) * radarR);
     ctx.moveTo(cx, radarY);
@@ -2409,7 +2552,7 @@
     }
 
     // --- LEFT SIDE: STATUS & THREAT ALERTS ---
-    const leftX = Math.max(22, viewW * 0.032);
+    const leftX = Math.max(22, viewW * 0.032, hudInset);
     const alertFont = Math.max(16, Math.round(viewW * 0.0155));
     ctx.font = `700 ${alertFont}px "Courier New", monospace`;
     ctx.textAlign = 'left';
@@ -2453,27 +2596,27 @@
       const msg = alerts[i];
       if (msg === 'MISSILE INCOMING' && !blinkOn) continue;
       ctx.fillStyle = msg === 'BONUS TANK AWARDED' ? COLOR_ICE : COLOR_PINK;
-      ctx.fillText(msg, leftX, 28 + i * (alertFont + 7), cx - radarR - leftX - 10);
+      ctx.fillText(msg, leftX, hudH * (0.29 + i * 0.29), cx - radarR - leftX - 10);
     }
 
     // --- RIGHT SIDE: SCORE, HIGH SCORE, TANK LIVES ---
-    const rightX = viewW - Math.max(22, viewW * 0.032);
+    const rightX = viewW - leftX;
     ctx.textAlign = 'right';
     ctx.fillStyle = COLOR_PINK;
     const scoreFont = Math.max(18, Math.round(viewW * 0.017));
     ctx.font = `700 ${scoreFont}px "Courier New", monospace`;
-    ctx.fillText(`SCORE  ${String(score).padStart(6, '0')}`, rightX, 28);
+    ctx.fillText(`SCORE  ${String(score).padStart(6, '0')}`, rightX, hudH * 0.29);
 
     ctx.font = `700 ${Math.max(11, scoreFont - 3)}px "Courier New", monospace`;
     ctx.fillStyle = '#c393ff';
-    ctx.fillText(`HIGH   ${String(highScore).padStart(6, '0')}   WAVE ${wave}`, rightX, 49);
+    ctx.fillText(`HIGH   ${String(highScore).padStart(6, '0')}   WAVE ${wave}`, rightX, hudH * 0.56);
 
     // Remaining tank lives icons
     ctx.strokeStyle = COLOR_PINK;
     ctx.lineWidth = 1.4;
     const iconScale = clamp(viewW / 960, 0.72, 1.05);
     for (let i = 0; i < lives; i++) {
-      drawMiniTankIcon(rightX - 18 - i * (34 * iconScale), 74, iconScale);
+      drawMiniTankIcon(rightX - 18 - i * (34 * iconScale), hudH * 0.82, iconScale);
     }
 
     ctx.restore();
@@ -2494,11 +2637,11 @@
       ctx.shadowColor = '#08091e';
       ctx.shadowBlur = 8;
       ctx.fillStyle = COLOR_PINK;
-      ctx.font = Math.min(96, viewW * 0.13) + 'px Jersey, monospace';
+      ctx.font = Math.min(96, viewW * 0.13, viewH * 0.23) + 'px Jersey, monospace';
       ctx.fillText('BATTLEZONE', cx, viewH * 0.44);
       const size = 18;
       ctx.font = 'bold ' + size + 'px monospace';
-      const prompt = viewW < 650 ? 'TAP TO ENGAGE' : 'PRESS SPACE OR CLICK TO ENGAGE';
+      const prompt = mobile.matches ? 'TAP TO ENGAGE' : 'PRESS SPACE OR CLICK TO ENGAGE';
       const width = ctx.measureText(prompt).width + 36;
       const y = viewH * (viewW < 720 ? 0.61 : 0.78);
       ctx.fillStyle = '#090d23';
@@ -2520,7 +2663,7 @@
       ctx.fillText('PAUSED', cx, cy - 6);
       ctx.font = '700 14px "Courier New", monospace';
       ctx.fillStyle = '#c7d9ff';
-      ctx.fillText('PRESS P OR CLICK TO RESUME', cx, cy + 32);
+      ctx.fillText(mobile.matches ? 'TAP TO RESUME' : 'PRESS P OR CLICK TO RESUME', cx, cy + 32);
     } else if (mode === 'gameover') {
       ctx.fillStyle = 'rgba(6, 2, 2, 0.78)';
       const boxW = Math.min(viewW * 0.74, 460);
@@ -2550,7 +2693,7 @@
       if (Math.floor(gameTime * 2.4) % 2 === 0) {
         ctx.fillStyle = COLOR_ICE;
         ctx.font = '700 17px "Courier New", monospace';
-        ctx.fillText('PRESS SPACE OR CLICK TO PLAY AGAIN', cx, cy + 74);
+        ctx.fillText(mobile.matches ? 'TAP TO PLAY AGAIN' : 'PRESS SPACE OR CLICK TO PLAY AGAIN', cx, cy + 74);
       }
     }
 
