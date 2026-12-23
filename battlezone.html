@@ -61,7 +61,7 @@
   }
   .back-link:hover, .back-link:focus-visible {
     background: #14331d;
-    border-color: #4ade80;
+    border-color: #79eeff;
     color: #ecfdf5;
     outline: none;
   }
@@ -69,9 +69,9 @@
   .title-badge {
     font-weight: 700;
     letter-spacing: 3px;
-    color: #4ade80;
+    color: #79eeff;
     font-size: 16px;
-    text-shadow: 0 0 10px rgba(74, 222, 128, 0.45);
+    text-shadow: 0 0 10px rgba(92, 222, 255, 0.45);
   }
 
   .top-actions {
@@ -82,7 +82,7 @@
 
   .btn {
     background: #0c1a10;
-    color: #bbf7d0;
+    color: #dcdeff;
     border: 2px solid #1f4d2c;
     padding: 4px 10px;
     font-family: inherit;
@@ -94,13 +94,13 @@
   }
   .btn:hover, .btn:focus-visible {
     background: #14331d;
-    border-color: #4ade80;
+    border-color: #79eeff;
     color: #ffffff;
     outline: none;
   }
   .btn.active {
     background: #14532d;
-    border-color: #4ade80;
+    border-color: #79eeff;
     color: #ffffff;
   }
 
@@ -109,12 +109,12 @@
     width: 100%;
     aspect-ratio: 16 / 9;
     max-height: calc(100vh - 125px);
-    background: #010402;
-    border: 4px solid #1e3a26;
+    background: #22232a;
+    border: 4px solid #4a497e;
     box-shadow:
       0 14px 44px rgba(0, 0, 0, 0.8),
-      0 0 0 2px #0b1c10,
-      inset 0 0 40px rgba(34, 197, 94, 0.08);
+      0 0 0 2px #14173c,
+      inset 0 0 40px rgba(60, 160, 255, 0.08);
     border-radius: 6px;
     overflow: hidden;
   }
@@ -135,8 +135,8 @@
         to bottom,
         rgba(0, 0, 0, 0) 0px,
         rgba(0, 0, 0, 0) 2px,
-        rgba(0, 0, 0, 0.22) 3px,
-        rgba(0, 0, 0, 0.22) 4px
+        rgba(0, 0, 0, 0.12) 3px,
+        rgba(0, 0, 0, 0.12) 4px
       ),
       radial-gradient(
         ellipse at center,
@@ -157,18 +157,18 @@
     align-items: center;
     gap: 12px;
     font-size: 12px;
-    color: #6ea87d;
+    color: #b1b6dd;
     flex-wrap: wrap;
   }
 
   .kbd {
     display: inline-block;
-    background: #0d1f12;
-    border: 1px solid #245733;
+    background: #111939;
+    border: 1px solid #484f88;
     border-bottom-width: 2px;
     border-radius: 3px;
     padding: 1px 5px;
-    color: #bbf7d0;
+    color: #dcdeff;
     font-size: 11px;
     font-weight: 700;
   }
@@ -198,9 +198,9 @@
     pointer-events: auto;
   }
   .touch-btn {
-    background: rgba(8, 28, 14, 0.65);
-    border: 2px solid rgba(74, 222, 128, 0.6);
-    color: #4ade80;
+    background: rgba(10, 15, 38, 0.65);
+    border: 2px solid rgba(92, 222, 255, 0.6);
+    color: #79eeff;
     font-family: inherit;
     font-size: 14px;
     font-weight: 700;
@@ -211,7 +211,7 @@
     touch-action: none;
   }
   .touch-btn:active, .touch-btn.pressed {
-    background: rgba(34, 197, 94, 0.35);
+    background: rgba(60, 160, 255, 0.35);
     color: #ffffff;
   }
   .touch-fire {
@@ -230,6 +230,13 @@
   @media (hover: none) and (pointer: coarse), (max-width: 720px) {
     .touch-controls { display: flex; }
     .controls-bar { font-size: 11px; }
+  }
+  @media (max-width: 720px) {
+    .canvas-frame { aspect-ratio: 5 / 4; max-height: none; }
+    .touch-controls { bottom: 6px; padding: 0 6px; }
+    .touch-pad { grid-template-columns: repeat(3, 38px); grid-template-rows: repeat(2, 38px); }
+    .touch-fire { width: 64px; height: 64px; }
+    .top-actions { flex-wrap: wrap; }
   }
 </style>
 <link rel="stylesheet" href="club.css">
@@ -314,10 +321,10 @@
 
   const HIGH_SCORE_KEY = 'arcade_battlezone_highscore_v1';
 
-  const COLOR_GREEN_BRIGHT = '#4dff7c';
-  const COLOR_GREEN_CORE = '#2eff64';
-  const COLOR_RED_HUD = '#ff3b3b';
-  const COLOR_RED_DIM = '#991f1f';
+  const COLOR_ICE = '#bcfaff';
+  const COLOR_CYAN = '#3ae6ff';
+  const COLOR_PINK = '#ff64d8';
+  const COLOR_VIOLET = '#8057cc';
   const COLOR_AMBER_ALERT = '#ff6b4a';
 
   // =========================================================================
@@ -340,8 +347,8 @@
   function resizeCanvas() {
     const rect = canvas.getBoundingClientRect();
     dpr = Math.min(window.devicePixelRatio || 1, 2);
-    viewW = Math.max(320, Math.round(rect.width || 960));
-    viewH = Math.max(180, Math.round(rect.height || 540));
+    viewW = Math.max(560, Math.round(rect.width || 960));
+    viewH = Math.round(viewW * rect.height / rect.width);
     canvas.width = Math.round(viewW * dpr);
     canvas.height = Math.round(viewH * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -792,31 +799,6 @@
   // =========================================================================
   // 3D WIREFRAME GEOMETRY DEFINITIONS (Vertices & Edge Index Pairs)
   // =========================================================================
-  function makeBoxMesh(hw, h, hd) {
-    const verts = [
-      [-hw, 0, -hd], [hw, 0, -hd], [hw, 0, hd], [-hw, 0, hd],
-      [-hw, h, -hd], [hw, h, -hd], [hw, h, hd], [-hw, h, hd],
-    ];
-    const edges = [
-      [0, 1], [1, 2], [2, 3], [3, 0],
-      [4, 5], [5, 6], [6, 7], [7, 4],
-      [0, 4], [1, 5], [2, 6], [3, 7],
-    ];
-    return { verts, edges };
-  }
-
-  function makePyramidMesh(hw, h, hd) {
-    const verts = [
-      [-hw, 0, -hd], [hw, 0, -hd], [hw, 0, hd], [-hw, 0, hd],
-      [0, h, 0],
-    ];
-    const edges = [
-      [0, 1], [1, 2], [2, 3], [3, 0],
-      [0, 4], [1, 4], [2, 4], [3, 4],
-    ];
-    return { verts, edges };
-  }
-
   function makeTankMesh() {
     // Classic Battlezone wireframe tank facing +Z
     const verts = [
@@ -965,71 +947,12 @@
   }
 
   const MESHES = {
-    block: makeBoxMesh(3.4, 4.0, 3.4),
-    tallBlock: makeBoxMesh(2.9, 7.6, 2.9),
-    pyramid: makePyramidMesh(4.0, 6.2, 4.0),
-    widePyramid: makePyramidMesh(5.6, 4.4, 5.6),
     tank: makeTankMesh(),
     supertank: makeSuperTankMesh(),
     missile: makeMissileMesh(),
     saucer: makeSaucerMesh(),
     shell: makeShellMesh(),
   };
-
-  // =========================================================================
-  // HORIZON PANORAMA (360-DEGREE MOUNTAINS, VOLCANO, MOON, STARS)
-  // =========================================================================
-  const HORIZON_SEGMENTS = 72;
-  const horizonProfile = [];
-  const VOLCANO_IDX = 14;
-  (function buildHorizon() {
-    // Deterministic mountain range around 360 degrees
-    for (let i = 0; i < HORIZON_SEGMENTS; i++) {
-      const a = (i / HORIZON_SEGMENTS) * Math.PI * 2;
-      let h =
-        0.028 +
-        Math.abs(Math.sin(a * 3.0 + 0.4)) * 0.042 +
-        Math.abs(Math.sin(a * 7.0 - 1.1)) * 0.022 +
-        Math.abs(Math.cos(a * 11.0 + 2.2)) * 0.012;
-      // Flatten right around the iconic volcano so its cone stands out crisply
-      const dVolc = Math.min(
-        Math.abs(i - VOLCANO_IDX),
-        HORIZON_SEGMENTS - Math.abs(i - VOLCANO_IDX)
-      );
-      if (dVolc === 0) h = 0.135;
-      else if (dVolc === 1) h = 0.148;
-      else if (dVolc === 2) h = 0.085;
-      else if (dVolc === 3) h = 0.042;
-      horizonProfile.push({ angle: a, h });
-    }
-  })();
-
-  const volcanoSparks = [];
-  for (let i = 0; i < 12; i++) {
-    volcanoSparks.push({
-      phase: Math.random(),
-      vx: randRange(-0.018, 0.018),
-      vy: randRange(0.055, 0.115),
-    });
-  }
-
-  const skyStars = [];
-  for (let i = 0; i < 42; i++) {
-    skyStars.push({
-      angle: randRange(0, Math.PI * 2),
-      elev: randRange(0.11, 0.36),
-      size: Math.random() < 0.3 ? 1.8 : 1.1,
-    });
-  }
-
-  // Sparse ground dust ticks (give speed & turning feel without cluttering the floor)
-  const groundFlecks = [];
-  for (let i = 0; i < 90; i++) {
-    groundFlecks.push({
-      x: randRange(0, WORLD_SIZE),
-      z: randRange(0, WORLD_SIZE),
-    });
-  }
 
   // =========================================================================
   // GAME STATE
@@ -1096,48 +1019,33 @@
   // =========================================================================
   // OBSTACLE GENERATION
   // =========================================================================
+  const neon = ['#19e3cf', '#ff785a', '#ff428b', '#ad75ff', '#beed54', '#ffbb48'];
+
   function generateObstacles() {
-    obstacles = [];
-    const types = [
-      { kind: 'pyramid', radius: 4.1, half: 4.0, height: 6.2 },
-      { kind: 'widePyramid', radius: 5.5, half: 5.6, height: 4.4 },
-      { kind: 'block', radius: 3.7, half: 3.4, height: 4.0 },
-      { kind: 'tallBlock', radius: 3.2, half: 2.9, height: 7.6 },
+    // Frame the starting lane, leaving the center clear for the first shot.
+    const tower = (dx, dz, half, rows, color) => ({
+      x: HALF_WORLD + dx, z: HALF_WORLD + dz, half, rows, color,
+      radius: half + 0.4, height: rows * half
+    });
+    obstacles = [
+      tower(-6, 20, 3, 4, neon[0]),
+      tower(21, 35, 4, 2, neon[2]),
+      tower(-4, 51, 4, 3, neon[1]),
+      tower(31, 66, 4, 4, neon[3]),
+      tower(7, 88, 3, 3, neon[4]),
+      tower(44, 98, 5, 4, neon[0]),
     ];
-    const targetCount = 30;
-    let attempts = 0;
-    while (obstacles.length < targetCount && attempts < 900) {
-      attempts++;
-      const spec = types[Math.floor(Math.random() * types.length)];
-      const x = randRange(0, WORLD_SIZE);
-      const z = randRange(0, WORLD_SIZE);
 
-      // Keep spawn origin clear so player starts with an open sightline
-      const dOriginSq = distSqWrapped(x, z, HALF_WORLD, HALF_WORLD);
-      if (dOriginSq < 26 * 26) continue;
-
-      // Enforce clean spacing between obstacles so tanks can maneuver around them
-      let overlaps = false;
-      for (let i = 0; i < obstacles.length; i++) {
-        const o = obstacles[i];
-        const minSep = o.radius + spec.radius + 17;
-        if (distSqWrapped(x, z, o.x, o.z) < minSep * minSep) {
-          overlaps = true;
-          break;
-        }
-      }
-      if (overlaps) continue;
-
-      obstacles.push({
-        x,
-        z,
-        yaw: (Math.floor(Math.random() * 4) * Math.PI) / 4,
-        kind: spec.kind,
-        radius: spec.radius,
-        half: spec.half,
-        height: spec.height,
-        mesh: MESHES[spec.kind],
-      });
+    for (let attempt = 0; obstacles.length < 30 && attempt < 900; attempt++) {
+      const half = 3 + Math.floor(Math.random() * 3);
+      const rows = 2 + Math.floor(Math.random() * 4);
+      const o = tower(Math.floor(randRange(-HALF_WORLD, HALF_WORLD)),
+                      Math.floor(randRange(-HALF_WORLD, HALF_WORLD)),
+                      half, rows, neon[obstacles.length % neon.length]);
+      if (distSqWrapped(o.x, o.z, HALF_WORLD, HALF_WORLD) < 26 ** 2) continue;
+      if (obstacles.some(p => distSqWrapped(o.x, o.z, p.x, p.z) <
+          (o.radius + p.radius + 17) ** 2)) continue;
+      obstacles.push(o);
     }
   }
 
@@ -1341,7 +1249,7 @@
 
     player.x = HALF_WORLD;
     player.z = HALF_WORLD;
-    player.yaw = 0;
+    player.yaw = 0.18;
     player.speed = 0;
     player.turnRate = 0;
     player.fireCooldown = 0;
@@ -2000,8 +1908,8 @@
       shakeY = randRange(-mag, mag);
     }
 
-    const hudSplitY = Math.round(viewH * 0.215);
-    const horizonY = Math.round(viewH * 0.535 + recoilPitch * viewH * 0.65 + shakeY);
+    const hudSplitY = Math.max(88, Math.round(viewH * 0.215));
+    const horizonY = Math.round(viewH * 0.58 + recoilPitch * viewH * 0.65 + shakeY);
     const focal = (viewW * 0.5) / FOV_TAN;
 
     return {
@@ -2113,126 +2021,81 @@
     ctx.restore();
   }
 
-  function drawHorizonAndSky(cam) {
-    // 1. Flat horizon reference line
+  function drawGrid(cam) {
+    // The spacing divides WORLD_SIZE so the lattice stays fixed across wraparound.
+    const step = 1.25;
+    const reach = 65;
+    const x = Math.floor(cam.x / step) * step;
+    const z = Math.floor(cam.z / step) * step;
+    const blue = ctx.createLinearGradient(0, cam.horizonY, 0, viewH);
+    blue.addColorStop(0, '#268cff00');
+    blue.addColorStop(0.09, '#268cff00');
+    blue.addColorStop(0.19, '#268cff42');
+    blue.addColorStop(0.35, '#228efca8');
+    blue.addColorStop(1, '#329affed');
     ctx.save();
-    ctx.strokeStyle = '#1b6d34';
-    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = blue;
     ctx.beginPath();
-    ctx.moveTo(0, cam.horizonY);
-    ctx.lineTo(viewW, cam.horizonY);
-    ctx.stroke();
-
-    // 2. Stars
-    ctx.fillStyle = '#29a34c';
-    for (let i = 0; i < skyStars.length; i++) {
-      const st = skyStars[i];
-      const rel = wrapAngle(st.angle - cam.yaw);
-      if (Math.abs(rel) > 0.72) continue;
-      const sx = cam.cx + Math.tan(rel) * cam.focal;
-      const sy = cam.horizonY - st.elev * cam.focal * 0.55;
-      if (sy > cam.hudSplitY + 4 && sy < cam.horizonY - 8) {
-        ctx.fillRect(sx, sy, st.size, st.size);
-      }
+    for (let d = -reach; d <= reach; d += step) {
+      clipAndDrawSegment(worldToCamera(x+d, 0, z-reach, cam), worldToCamera(x+d, 0, z+reach, cam), cam);
+      clipAndDrawSegment(worldToCamera(x-reach, 0, z+d, cam), worldToCamera(x+reach, 0, z+d, cam), cam);
     }
+    ctx.lineWidth = clamp(viewW / 450, 1, 3);
+    ctx.stroke();
+    if (crtEnabled) {
+      ctx.lineWidth *= 3;
+      ctx.globalAlpha = 0.12;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
 
-    // 3. Vector Crescent Moon (fixed in sky at angle ~ 2.4 rad)
-    const moonRel = wrapAngle(2.45 - cam.yaw);
-    if (Math.abs(moonRel) < 0.7) {
-      const mx = cam.cx + Math.tan(moonRel) * cam.focal;
-      const my = cam.horizonY - viewH * 0.21;
-      if (my > cam.hudSplitY + 18) {
-        const mr = Math.min(viewW, viewH) * 0.032;
-        ctx.strokeStyle = '#38e86b';
-        ctx.lineWidth = 1.4;
-        ctx.beginPath();
-        ctx.arc(mx, my, mr, -Math.PI * 0.65, Math.PI * 0.65, false);
-        ctx.arc(mx - mr * 0.45, my, mr * 0.85, Math.PI * 0.52, -Math.PI * 0.52, true);
+  function drawTower(o, cam, distance) {
+    const dx = wrapDelta(cam.x, o.x);
+    const dz = wrapDelta(cam.z, o.z);
+    const h = o.half;
+    const fog = clamp((RENDER_DIST - distance) / 110, 0, 1);
+
+    // Only the two walls facing the camera can be visible from tread height.
+    function wall(x, z, width, depth, fill) {
+      const point = (t, y) => [
+        (x + width*t) * cam.cosY - (z + depth*t) * cam.sinY,
+        y - cam.y,
+        (x + width*t) * cam.sinY + (z + depth*t) * cam.cosY
+      ];
+      const a = point(0, 0), b = point(1, 0);
+      if (Math.max(a[2], b[2]) <= NEAR_CLIP) return;
+      const start = a[2] < NEAR_CLIP ? (NEAR_CLIP - a[2]) / (b[2] - a[2]) : 0;
+      const end = b[2] < NEAR_CLIP ? (NEAR_CLIP - a[2]) / (b[2] - a[2]) : 1;
+      ctx.beginPath();
+      for (const [t, y] of [[start, 0], [start, o.height], [end, o.height], [end, 0]]) {
+        const [cx, cy, cz] = point(t, y);
+        ctx.lineTo(cam.cx + cx * cam.focal / cz, cam.horizonY - cy * cam.focal / cz);
+      }
+      ctx.fillStyle = fill;
+      ctx.globalAlpha = Math.min(1, fog * 5);
+      ctx.fill();
+      ctx.beginPath();
+      for (let i = 0; i <= o.rows; i++) {
+        clipAndDrawSegment(point(0, i*h), point(1, i*h), cam);
+      }
+      for (const t of [0, 0.5, 1]) {
+        clipAndDrawSegment(point(t, 0), point(t, o.height), cam);
+      }
+      ctx.strokeStyle = o.color;
+      ctx.lineWidth = clamp(viewW / 900 * (0.9 + 42 / distance), 1, 4);
+      ctx.globalAlpha = fog;
+      ctx.stroke();
+      if (crtEnabled && distance < 80) {
+        ctx.lineWidth *= 3;
+        ctx.globalAlpha *= 0.12;
         ctx.stroke();
       }
     }
 
-    // 4. 360-degree wireframe mountain ridge + volcano
-    ctx.strokeStyle = '#27c954';
-    ctx.lineWidth = 1.5;
-    if (crtEnabled) {
-      ctx.shadowColor = '#27c954';
-      ctx.shadowBlur = 5;
-    }
-
-    const stepAng = (Math.PI * 2) / HORIZON_SEGMENTS;
-    let penDown = false;
-    ctx.beginPath();
-    for (let i = 0; i <= HORIZON_SEGMENTS; i++) {
-      const p = horizonProfile[i % HORIZON_SEGMENTS];
-      const rel = wrapAngle(p.angle - cam.yaw);
-      if (Math.abs(rel) > 0.88) {
-        penDown = false;
-        continue;
-      }
-      const sx = cam.cx + Math.tan(rel) * cam.focal;
-      const sy = cam.horizonY - p.h * viewH;
-
-      // Avoid drawing a long wrap line across the screen
-      if (penDown) {
-        const prev = horizonProfile[(i - 1 + HORIZON_SEGMENTS) % HORIZON_SEGMENTS];
-        const prevRel = wrapAngle(prev.angle - cam.yaw);
-        if (Math.abs(rel - prevRel) < stepAng * 2.5) {
-          ctx.lineTo(sx, sy);
-        } else {
-          ctx.moveTo(sx, sy);
-        }
-      } else {
-        ctx.moveTo(sx, sy);
-        penDown = true;
-      }
-    }
-    ctx.stroke();
-
-    // 5. Erupting volcano crater sparks
-    const volcAngle = ((VOLCANO_IDX + 0.5) / HORIZON_SEGMENTS) * Math.PI * 2;
-    const volcRel = wrapAngle(volcAngle - cam.yaw);
-    if (Math.abs(volcRel) < 0.72) {
-      const vx0 = cam.cx + Math.tan(volcRel) * cam.focal;
-      const vy0 = cam.horizonY - 0.142 * viewH;
-      ctx.strokeStyle = '#52ff82';
-      ctx.lineWidth = 1.25;
-      ctx.beginPath();
-      for (let i = 0; i < volcanoSparks.length; i++) {
-        const sp = volcanoSparks[i];
-        const t = (gameTime * 0.42 + sp.phase) % 1;
-        const px = vx0 + sp.vx * viewW * t * 1.4;
-        const py = vy0 - (sp.vy * t - 0.085 * t * t) * viewH;
-        if (py > cam.hudSplitY + 4 && py < cam.horizonY) {
-          ctx.moveTo(px - 2, py);
-          ctx.lineTo(px + 2, py);
-          ctx.moveTo(px, py - 2);
-          ctx.lineTo(px, py + 2);
-        }
-      }
-      ctx.stroke();
-    }
-
-    ctx.restore();
-  }
-
-  function drawGroundFlecks(cam) {
     ctx.save();
-    ctx.strokeStyle = '#1f8a3d';
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    for (let i = 0; i < groundFlecks.length; i++) {
-      const f = groundFlecks[i];
-      const p = worldToCamera(f.x, 0, f.z, cam);
-      if (p[2] < 2.5 || p[2] > 75) continue;
-      const sx = cam.cx + (p[0] / p[2]) * cam.focal;
-      const sy = cam.horizonY - (p[1] / p[2]) * cam.focal;
-      if (sx < 0 || sx > viewW || sy < cam.horizonY || sy > viewH) continue;
-      const len = clamp(24 / p[2], 1.2, 5.5);
-      ctx.moveTo(sx - len, sy);
-      ctx.lineTo(sx + len, sy);
-    }
-    ctx.stroke();
+    if (Math.abs(dx) > h) wall(dx - Math.sign(dx)*h, dz-h, 0, 2*h, '#171923');
+    if (Math.abs(dz) > h) wall(dx-h, dz - Math.sign(dz)*h, 2*h, 0, '#23242b');
     ctx.restore();
   }
 
@@ -2243,7 +2106,7 @@
       const alpha = sw.life / sw.maxLife;
       const segs = 12;
       ctx.save();
-      ctx.strokeStyle = COLOR_GREEN_BRIGHT;
+      ctx.strokeStyle = COLOR_ICE;
       ctx.globalAlpha = alpha * 0.85;
       ctx.lineWidth = 1.4;
       ctx.beginPath();
@@ -2269,11 +2132,11 @@
       const pB = worldToCamera(d.x + sx, d.y + sy, d.z + sz, cam);
 
       ctx.save();
-      ctx.strokeStyle = COLOR_GREEN_BRIGHT;
+      ctx.strokeStyle = COLOR_ICE;
       ctx.globalAlpha = alpha;
       ctx.lineWidth = 1.6;
       if (crtEnabled) {
-        ctx.shadowColor = COLOR_GREEN_BRIGHT;
+        ctx.shadowColor = COLOR_ICE;
         ctx.shadowBlur = 7;
       }
       ctx.beginPath();
@@ -2296,7 +2159,7 @@
       const sy = cam.horizonY - (p[1] / p[2]) * cam.focal;
       if (sy < cam.hudSplitY + 12) continue;
       ctx.save();
-      ctx.fillStyle = COLOR_GREEN_BRIGHT;
+      ctx.fillStyle = COLOR_ICE;
       ctx.globalAlpha = clamp(fs.life / fs.maxLife, 0, 1);
       ctx.font = 'bold 16px "Courier New", monospace';
       ctx.textAlign = 'center';
@@ -2310,7 +2173,7 @@
     const cx = viewW * 0.5;
     const cy = cam.horizonY;
     const locked = player.lockedTarget;
-    const color = locked ? '#7dff9e' : '#2ee85f';
+    const color = locked ? '#7dff9e' : '#85ebff';
 
     ctx.save();
     ctx.strokeStyle = color;
@@ -2371,10 +2234,10 @@
     };
 
     ctx.save();
-    ctx.strokeStyle = COLOR_GREEN_BRIGHT;
+    ctx.strokeStyle = COLOR_ICE;
     ctx.lineWidth = 2.0;
     if (crtEnabled) {
-      ctx.shadowColor = COLOR_GREEN_BRIGHT;
+      ctx.shadowColor = COLOR_ICE;
       ctx.shadowBlur = 10;
     }
 
@@ -2441,10 +2304,10 @@
 
     // Subtle dark header backdrop + crisp divider line
     ctx.save();
-    ctx.fillStyle = 'rgba(2, 6, 3, 0.88)';
+    ctx.fillStyle = 'rgba(8, 10, 26, 1)';
     ctx.fillRect(0, 0, viewW, hudH);
 
-    ctx.strokeStyle = COLOR_RED_DIM;
+    ctx.strokeStyle = COLOR_VIOLET;
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.moveTo(16, hudH);
@@ -2454,11 +2317,11 @@
     ctx.stroke();
 
     // --- RADAR SCOPE (CENTER) ---
-    ctx.strokeStyle = COLOR_RED_HUD;
-    ctx.fillStyle = COLOR_RED_HUD;
+    ctx.strokeStyle = COLOR_PINK;
+    ctx.fillStyle = COLOR_PINK;
     ctx.lineWidth = 1.6;
     if (crtEnabled) {
-      ctx.shadowColor = COLOR_RED_HUD;
+      ctx.shadowColor = COLOR_PINK;
       ctx.shadowBlur = 7;
     }
 
@@ -2467,7 +2330,7 @@
     ctx.arc(cx, radarY, radarR, 0, Math.PI * 2);
     ctx.stroke();
 
-    ctx.strokeStyle = COLOR_RED_DIM;
+    ctx.strokeStyle = COLOR_VIOLET;
     ctx.lineWidth = 1;
     ctx.beginPath();
     // Cardinal ticks
@@ -2485,7 +2348,7 @@
     ctx.stroke();
 
     // Rotating sweep arm
-    ctx.strokeStyle = COLOR_RED_HUD;
+    ctx.strokeStyle = COLOR_PINK;
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.moveTo(cx, radarY);
@@ -2547,10 +2410,10 @@
 
     // --- LEFT SIDE: STATUS & THREAT ALERTS ---
     const leftX = Math.max(22, viewW * 0.032);
-    const alertFont = Math.max(12, Math.round(viewW * 0.0155));
+    const alertFont = Math.max(16, Math.round(viewW * 0.0155));
     ctx.font = `700 ${alertFont}px "Courier New", monospace`;
     ctx.textAlign = 'left';
-    ctx.fillStyle = COLOR_RED_HUD;
+    ctx.fillStyle = COLOR_PINK;
 
     const alerts = [];
     if (mode === 'playing') {
@@ -2589,24 +2452,24 @@
     for (let i = 0; i < Math.min(alerts.length, 3); i++) {
       const msg = alerts[i];
       if (msg === 'MISSILE INCOMING' && !blinkOn) continue;
-      ctx.fillStyle = msg === 'BONUS TANK AWARDED' ? COLOR_GREEN_BRIGHT : COLOR_RED_HUD;
-      ctx.fillText(msg, leftX, 28 + i * (alertFont + 7));
+      ctx.fillStyle = msg === 'BONUS TANK AWARDED' ? COLOR_ICE : COLOR_PINK;
+      ctx.fillText(msg, leftX, 28 + i * (alertFont + 7), cx - radarR - leftX - 10);
     }
 
     // --- RIGHT SIDE: SCORE, HIGH SCORE, TANK LIVES ---
     const rightX = viewW - Math.max(22, viewW * 0.032);
     ctx.textAlign = 'right';
-    ctx.fillStyle = COLOR_RED_HUD;
-    const scoreFont = Math.max(13, Math.round(viewW * 0.017));
+    ctx.fillStyle = COLOR_PINK;
+    const scoreFont = Math.max(18, Math.round(viewW * 0.017));
     ctx.font = `700 ${scoreFont}px "Courier New", monospace`;
     ctx.fillText(`SCORE  ${String(score).padStart(6, '0')}`, rightX, 28);
 
     ctx.font = `700 ${Math.max(11, scoreFont - 3)}px "Courier New", monospace`;
-    ctx.fillStyle = '#d94848';
+    ctx.fillStyle = '#c393ff';
     ctx.fillText(`HIGH   ${String(highScore).padStart(6, '0')}   WAVE ${wave}`, rightX, 49);
 
     // Remaining tank lives icons
-    ctx.strokeStyle = COLOR_RED_HUD;
+    ctx.strokeStyle = COLOR_PINK;
     ctx.lineWidth = 1.4;
     const iconScale = clamp(viewW / 960, 0.72, 1.05);
     for (let i = 0; i < lives; i++) {
@@ -2627,79 +2490,65 @@
     const cy = viewH * 0.55;
 
     if (mode === 'title') {
-      // Dark translucent center backing so title text stays ultra-legible over live 3D scene
-      ctx.fillStyle = 'rgba(2, 8, 4, 0.62)';
-      const boxW = Math.min(viewW * 0.78, 560);
-      const boxH = Math.min(viewH * 0.56, 265);
-      ctx.fillRect(cx - boxW / 2, cy - boxH / 2, boxW, boxH);
-      ctx.strokeStyle = COLOR_GREEN_CORE;
-      ctx.lineWidth = 2;
-      if (crtEnabled) {
-        ctx.shadowColor = COLOR_GREEN_CORE;
-        ctx.shadowBlur = 12;
-      }
-      ctx.strokeRect(cx - boxW / 2, cy - boxH / 2, boxW, boxH);
-
       ctx.textAlign = 'center';
-      ctx.fillStyle = COLOR_GREEN_BRIGHT;
-      const titleSize = Math.round(clamp(viewW * 0.068, 28, 62));
-      ctx.font = `700 ${titleSize}px "Courier New", monospace`;
-      ctx.fillText('BATTLEZONE', cx, cy - boxH * 0.16);
-
-      ctx.shadowBlur = 0;
-      ctx.font = `700 ${Math.round(clamp(viewW * 0.017, 12, 16))}px "Courier New", monospace`;
-      ctx.fillStyle = '#9ef5b4';
-      ctx.fillText('TANK 1000  •  MISSILE 2000  •  SUPERTANK 3000  •  UFO 5000', cx, cy + 12);
-      ctx.fillStyle = '#6ad686';
-      ctx.fillText('USE PYRAMIDS & BLOCKS FOR COVER — TRACK FOES ON RADAR', cx, cy + 38);
-
-      if (Math.floor(gameTime * 2.4) % 2 === 0) {
-        ctx.fillStyle = COLOR_GREEN_BRIGHT;
-        ctx.font = `700 ${Math.round(clamp(viewW * 0.022, 14, 21))}px "Courier New", monospace`;
-        ctx.fillText('PRESS SPACE OR CLICK TO ENGAGE', cx, cy + boxH * 0.34);
-      }
+      ctx.shadowColor = '#08091e';
+      ctx.shadowBlur = 8;
+      ctx.fillStyle = COLOR_PINK;
+      ctx.font = Math.min(96, viewW * 0.13) + 'px Jersey, monospace';
+      ctx.fillText('BATTLEZONE', cx, viewH * 0.44);
+      const size = 18;
+      ctx.font = 'bold ' + size + 'px monospace';
+      const prompt = viewW < 650 ? 'TAP TO ENGAGE' : 'PRESS SPACE OR CLICK TO ENGAGE';
+      const width = ctx.measureText(prompt).width + 36;
+      const y = viewH * (viewW < 720 ? 0.61 : 0.78);
+      ctx.fillStyle = '#090d23';
+      ctx.fillRect(cx - width/2, y - size, width, size*2);
+      ctx.strokeStyle = COLOR_CYAN;
+      ctx.strokeRect(cx - width/2, y - size, width, size*2);
+      ctx.fillStyle = COLOR_ICE;
+      ctx.fillText(prompt, cx, y + size*0.35);
     } else if (mode === 'paused') {
-      ctx.fillStyle = 'rgba(2, 8, 4, 0.74)';
+      ctx.fillStyle = 'rgba(6, 9, 27, 0.74)';
       ctx.fillRect(cx - 190, cy - 64, 380, 128);
-      ctx.strokeStyle = COLOR_GREEN_CORE;
+      ctx.strokeStyle = COLOR_CYAN;
       ctx.lineWidth = 2;
       ctx.strokeRect(cx - 190, cy - 64, 380, 128);
 
       ctx.textAlign = 'center';
-      ctx.fillStyle = COLOR_GREEN_BRIGHT;
+      ctx.fillStyle = COLOR_ICE;
       ctx.font = '700 34px "Courier New", monospace';
       ctx.fillText('PAUSED', cx, cy - 6);
       ctx.font = '700 14px "Courier New", monospace';
-      ctx.fillStyle = '#9ef5b4';
+      ctx.fillStyle = '#c7d9ff';
       ctx.fillText('PRESS P OR CLICK TO RESUME', cx, cy + 32);
     } else if (mode === 'gameover') {
       ctx.fillStyle = 'rgba(6, 2, 2, 0.78)';
       const boxW = Math.min(viewW * 0.74, 460);
       const boxH = 215;
       ctx.fillRect(cx - boxW / 2, cy - boxH / 2, boxW, boxH);
-      ctx.strokeStyle = COLOR_RED_HUD;
+      ctx.strokeStyle = COLOR_PINK;
       ctx.lineWidth = 2;
       if (crtEnabled) {
-        ctx.shadowColor = COLOR_RED_HUD;
+        ctx.shadowColor = COLOR_PINK;
         ctx.shadowBlur = 12;
       }
       ctx.strokeRect(cx - boxW / 2, cy - boxH / 2, boxW, boxH);
 
       ctx.textAlign = 'center';
-      ctx.fillStyle = COLOR_RED_HUD;
+      ctx.fillStyle = COLOR_PINK;
       ctx.font = '700 42px "Courier New", monospace';
       ctx.fillText('GAME OVER', cx, cy - 42);
 
       ctx.shadowBlur = 0;
-      ctx.fillStyle = COLOR_GREEN_BRIGHT;
+      ctx.fillStyle = COLOR_ICE;
       ctx.font = '700 18px "Courier New", monospace';
       ctx.fillText(`FINAL SCORE: ${score}   •   KILLS: ${kills}`, cx, cy + 2);
-      ctx.fillStyle = '#9ef5b4';
+      ctx.fillStyle = '#c7d9ff';
       ctx.font = '700 15px "Courier New", monospace';
       ctx.fillText(`HIGH SCORE: ${highScore}`, cx, cy + 32);
 
       if (Math.floor(gameTime * 2.4) % 2 === 0) {
-        ctx.fillStyle = COLOR_GREEN_BRIGHT;
+        ctx.fillStyle = COLOR_ICE;
         ctx.font = '700 17px "Courier New", monospace';
         ctx.fillText('PRESS SPACE OR CLICK TO PLAY AGAIN', cx, cy + 74);
       }
@@ -2712,40 +2561,40 @@
   // MASTER RENDER FRAME
   // =========================================================================
   function render() {
-    // Pitch-black vector CRT background
-    ctx.fillStyle = '#010402';
+    // Charcoal sky and ground
+    ctx.fillStyle = '#22232a';
     ctx.fillRect(0, 0, viewW, viewH);
 
     const cam = getCameraTransform();
 
-    // Clip 3D viewport below the red top HUD strip
+    // Clip 3D viewport below the radar strip
     ctx.save();
     ctx.beginPath();
     ctx.rect(0, cam.hudSplitY, viewW, viewH - cam.hudSplitY);
     ctx.clip();
 
-    drawHorizonAndSky(cam);
-    drawGroundFlecks(cam);
+    drawGrid(cam);
 
-    // Render obstacles
-    for (let i = 0; i < obstacles.length; i++) {
-      const o = obstacles[i];
-      drawWireframeMesh(o.mesh, o.x, 0, o.z, o.yaw, cam, '#2de85e', 1.45, 1.0);
+    // Paint distant objects first so solid tower faces hide anything behind them.
+    const scene = [];
+    for (const o of [...obstacles, ...enemies, ...shells]) {
+      const [x, , z] = worldToCamera(o.x, 0, o.z, cam);
+      const distance = Math.hypot(x, z);
+      if (distance > RENDER_DIST || z < -10 || Math.abs(x) > z * FOV_TAN + 12) continue;
+      scene.push({ o, distance });
     }
-
-    // Render enemies
-    for (let i = 0; i < enemies.length; i++) {
-      const e = enemies[i];
-      const yaw = e.kind === 'saucer' ? e.spin : e.yaw;
-      const col = e.kind === 'missile' ? '#7dff9e' : COLOR_GREEN_BRIGHT;
-      drawWireframeMesh(e.mesh, e.x, e.y, e.z, yaw, cam, col, 1.75, 1.0);
-    }
-
-    // Render projectiles
-    for (let i = 0; i < shells.length; i++) {
-      const s = shells[i];
-      const col = s.fromPlayer ? '#9dffb4' : '#6bff8f';
-      drawWireframeMesh(MESHES.shell, s.x, s.y, s.z, s.yaw, cam, col, 1.85, s.fromPlayer ? 1.0 : 1.15);
+    scene.sort((a, b) => b.distance - a.distance);
+    for (const { o, distance } of scene) {
+      if (o.rows) {
+        drawTower(o, cam, distance);
+      } else if (o.mesh) {
+        const yaw = o.kind === 'saucer' ? o.spin : o.yaw;
+        drawWireframeMesh(o.mesh, o.x, o.y, o.z, yaw, cam,
+          o.kind === 'missile' ? '#ffbb48' : '#83ffac', 1.75);
+      } else {
+        drawWireframeMesh(MESHES.shell, o.x, o.y, o.z, o.yaw, cam,
+          o.fromPlayer ? '#ccfbff' : '#ff9050', 1.85, o.fromPlayer ? 1 : 1.15);
+      }
     }
 
     // Render explosions & score popups
@@ -2772,6 +2621,7 @@
   // MAIN ANIMATION LOOP
   // =========================================================================
   let lastTs = 0;
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   function tick(ts) {
     if (!lastTs) lastTs = ts;
     const dt = Math.min((ts - lastTs) / 1000, 0.05);
@@ -2783,7 +2633,7 @@
 
     if (mode === 'title') {
       // Gentle attract-mode camera pan over the live wireframe arena
-      player.yaw = wrapAngle(player.yaw + dt * 0.22);
+      if (!reducedMotion.matches) player.yaw = 0.18 + Math.sin(gameTime * 0.32) * 0.12;
       updateRadar(dt);
       updateEffects(dt);
       AudioEngine.updateContinuous(false, 0, 0, false, null, gameTime);
