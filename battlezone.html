@@ -679,39 +679,24 @@
       }
     }
 
-    function playCannon(isPlayer = true) {
+    function playLaser(isPlayer = true) {
       if (!initialized || !actx || muted) return;
       const now = actx.currentTime;
-
-      // Low thump
-      const osc = actx.createOscillator();
-      const g = actx.createGain();
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(isPlayer ? 155 : 210, now);
-      osc.frequency.exponentialRampToValueAtTime(34, now + (isPlayer ? 0.24 : 0.18));
-      g.gain.setValueAtTime(isPlayer ? 0.34 : 0.18, now);
-      g.gain.exponentialRampToValueAtTime(0.001, now + (isPlayer ? 0.28 : 0.2));
-      osc.connect(g);
-      g.connect(masterGain);
-      osc.start(now);
-      osc.stop(now + 0.3);
-
-      // Filtered blast noise
-      if (noiseBuffer) {
-        const src = actx.createBufferSource();
-        src.buffer = noiseBuffer;
-        const filt = actx.createBiquadFilter();
-        filt.type = 'bandpass';
-        filt.frequency.setValueAtTime(isPlayer ? 720 : 980, now);
-        filt.Q.value = 0.8;
-        const ng = actx.createGain();
-        ng.gain.setValueAtTime(isPlayer ? 0.32 : 0.16, now);
-        ng.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
-        src.connect(filt);
-        filt.connect(ng);
-        ng.connect(masterGain);
-        src.start(now);
-        src.stop(now + 0.24);
+      // Short pitch sweep with a lower, slower answer from hostile guns.
+      const duration = isPlayer ? 0.19 : 0.26;
+      for (const harmonic of [1, 2]) {
+        const osc = actx.createOscillator();
+        const gain = actx.createGain();
+        osc.type = harmonic === 1 ? 'triangle' : 'sine';
+        osc.frequency.setValueAtTime((isPlayer ? 1250 : 680) * harmonic, now);
+        osc.frequency.exponentialRampToValueAtTime((isPlayer ? 165 : 84) * harmonic, now + duration);
+        gain.gain.setValueAtTime(0, now);
+        gain.gain.linearRampToValueAtTime((isPlayer ? 0.24 : 0.16) / harmonic, now + 0.005);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(masterGain);
+        osc.start(now);
+        osc.stop(now + duration);
       }
     }
 
@@ -843,7 +828,7 @@
       ensureInit,
       setMuted,
       updateContinuous,
-      playCannon,
+      playLaser,
       playExplosion,
       playPlayerHit,
       playRadarPing,
@@ -855,67 +840,39 @@
   // =========================================================================
   // 3D WIREFRAME GEOMETRY DEFINITIONS (Vertices & Edge Index Pairs)
   // =========================================================================
-  function makeTankMesh() {
-    // Classic Battlezone wireframe tank facing +Z
-    const verts = [
-      // Lower hull / treads (0..7)
-      [-1.7, 0.0, -2.3], [1.7, 0.0, -2.3], [1.7, 0.0, 2.3], [-1.7, 0.0, 2.3],
-      [-1.95, 0.85, -1.9], [1.95, 0.85, -1.9], [1.95, 0.85, 2.0], [-1.95, 0.85, 2.0],
-      // Upper deck (8..11)
-      [-1.35, 1.35, -1.6], [1.35, 1.35, -1.6], [1.35, 1.35, 1.45], [-1.35, 1.35, 1.45],
-      // Turret base (12..15) & top (16..19)
-      [-0.95, 1.35, -1.0], [0.95, 1.35, -1.0], [0.85, 1.35, 0.95], [-0.85, 1.35, 0.95],
-      [-0.7, 2.05, -0.75], [0.7, 2.05, -0.75], [0.62, 2.05, 0.72], [-0.62, 2.05, 0.72],
-      // Cannon barrel (20..21)
-      [0, 1.72, 0.85], [0, 1.72, 3.65],
-      // Radar antenna fin on turret back (22..23)
-      [0.35, 2.05, -0.55], [0.35, 2.55, -0.55],
-    ];
-    const edges = [
-      // Bottom
-      [0, 1], [1, 2], [2, 3], [3, 0],
-      // Mid belt
-      [4, 5], [5, 6], [6, 7], [7, 4],
-      [0, 4], [1, 5], [2, 6], [3, 7],
-      // Upper deck
-      [8, 9], [9, 10], [10, 11], [11, 8],
-      [4, 8], [5, 9], [6, 10], [7, 11],
-      // Turret
-      [12, 13], [13, 14], [14, 15], [15, 12],
-      [16, 17], [17, 18], [18, 19], [19, 16],
-      [12, 16], [13, 17], [14, 18], [15, 19],
-      // Gun barrel + antenna
-      [20, 21], [22, 23],
-    ];
-    return { verts, edges };
-  }
-
-  function makeSuperTankMesh() {
-    // Sleeker, low-profile Battlezone Super Tank facing +Z
-    const verts = [
-      // Wide low wedge hull (0..5)
-      [-2.1, 0.0, -2.5], [2.1, 0.0, -2.5], [1.4, 0.0, 2.9], [-1.4, 0.0, 2.9],
-      [-1.7, 1.05, -2.1], [1.7, 1.05, -2.1], [1.05, 0.95, 2.3], [-1.05, 0.95, 2.3],
-      // Sleek angular turret (8..13)
-      [-0.95, 1.05, -1.2], [0.95, 1.05, -1.2], [0.0, 1.05, 1.35],
-      [-0.65, 1.8, -0.9], [0.65, 1.8, -0.9], [0.0, 1.72, 0.85],
-      // Twin-tip cannon barrel (14..16)
-      [0, 1.48, 1.0], [0, 1.48, 4.1],
-      // Rear spoiler fins (16..19)
-      [-1.7, 1.05, -2.1], [-1.95, 1.65, -2.5],
-      [1.7, 1.05, -2.1], [1.95, 1.65, -2.5],
-    ];
-    const edges = [
-      [0, 1], [1, 2], [2, 3], [3, 0],
-      [4, 5], [5, 6], [6, 7], [7, 4],
-      [0, 4], [1, 5], [2, 6], [3, 7],
-      [8, 9], [9, 10], [10, 8],
-      [11, 12], [12, 13], [13, 11],
-      [8, 11], [9, 12], [10, 13],
-      [14, 15],
-      [16, 17], [18, 19], [17, 19],
-    ];
-    return { verts, edges };
+  function makeTankMesh(heavy = false) {
+    const verts = [], faces = [];
+    const rim = heavy ? '#ffab42' : '#ff509c';
+    const trim = heavy ? '#ff5067' : '#ae7aff';
+    // Two rectangular cross sections form each beveled piece of armor.
+    function armor(x, z, bottom, top, edge, fill, detail) {
+      const base = verts.length;
+      for (const [y, w, d] of [bottom, top]) {
+        verts.push([x-w,y,z-d], [x+w,y,z-d], [x+w,y,z+d], [x-w,y,z+d]);
+      }
+      const face = (...indices) => faces.push({ indices: indices.map(i => base + i), edge, fill });
+      for (let i = 0; i < 4; i++) {
+        const next = (i + 1) % 4;
+        face(i, next, next + 4, i + 4);
+        if (i === 0 || i === 2) faces[faces.length - 1].detail = detail;
+      }
+      face(4, 5, 6, 7);
+      face(3, 2, 1, 0);
+    }
+    const span = heavy ? 1.76 : 1.52;
+    for (const side of [-1, 1]) {
+      armor(span*side, 0, [0, .38, 1.85], [.76, .42, 2.28], trim, '#150e2b', 'tread');
+      armor(span*side, 0, [.69, .43, 2.29], [.83, .39, 2.25], rim, '#642047');
+    }
+    armor(0, 0, [.33, span, 2.15], [1.24, span-.26, 1.55], rim, '#29132f', 'lights');
+    armor(0, -.16, [1.25, 1.03, 1.08], [2.03, .74, .77], trim, '#211636');
+    armor(0, -.16, [1.86, .86, .89], [1.96, .82, .84], rim, '#ff4477');
+    for (const x of heavy ? [-.42, .42] : [0]) {
+      const length = heavy ? 3.9 : 3.55;
+      armor(x, length/2, [1.52, .12, length/2], [1.76, .12, length/2], rim, '#341c39');
+      armor(x, length, [1.48, .16, .12], [1.8, .16, .12], '#ffdf87', '#ff673c');
+    }
+    return { verts, faces };
   }
 
   function makeMissileMesh() {
@@ -984,30 +941,11 @@
     return { verts, edges };
   }
 
-  function makeShellMesh() {
-    // 3D diamond/octahedron energy bolt
-    const verts = [
-      [0, 0, 1.15],
-      [0, 0, -1.15],
-      [0.34, 0, 0],
-      [-0.34, 0, 0],
-      [0, 0.34, 0],
-      [0, -0.34, 0],
-    ];
-    const edges = [
-      [0, 2], [0, 3], [0, 4], [0, 5],
-      [1, 2], [1, 3], [1, 4], [1, 5],
-      [2, 4], [4, 3], [3, 5], [5, 2],
-    ];
-    return { verts, edges };
-  }
-
   const MESHES = {
     tank: makeTankMesh(),
-    supertank: makeSuperTankMesh(),
+    supertank: makeTankMesh(true),
     missile: makeMissileMesh(),
     saucer: makeSaucerMesh(),
-    shell: makeShellMesh(),
   };
 
   // =========================================================================
@@ -1611,11 +1549,11 @@
       vx: Math.sin(player.yaw) * SHELL_SPEED,
       vz: Math.cos(player.yaw) * SHELL_SPEED,
       yaw: player.yaw,
-      life: 1.9,
+      life: 1.9, age: 0,
     });
     player.fireCooldown = PLAYER_FIRE_COOLDOWN;
     player.recoil = 1.0;
-    AudioEngine.playCannon(true);
+    AudioEngine.playLaser(true);
   }
 
   function killPlayer() {
@@ -1847,9 +1785,9 @@
           vx: Math.sin(shotYaw) * spd,
           vz: Math.cos(shotYaw) * spd,
           yaw: shotYaw,
-          life: 2.35,
+          life: 2.35, age: 0,
         });
-        AudioEngine.playCannon(false);
+        AudioEngine.playLaser(false);
         e.fireCooldown =
           e.kind === 'supertank'
             ? randRange(1.35, 2.2)
@@ -1903,6 +1841,7 @@
 
     for (let i = shells.length - 1; i >= 0; i--) {
       const s = shells[i];
+      s.age += dt;
       s.life -= dt;
       if (s.life <= 0) {
         shells.splice(i, 1);
@@ -2114,7 +2053,62 @@
     ctx.lineTo(sx1, sy1);
   }
 
-  function drawWireframeMesh(mesh, wx, wy, wz, yaw, cam, color, lineWidth = 1.5, scale = 1.0) {
+  function drawArmor(mesh, vertices, cam, dist, fog) {
+    const panels = [];
+    for (const face of mesh.faces) {
+      const points = face.indices.map(i => vertices[i]);
+      if (points.some(p => p[2] < NEAR_CLIP)) continue;
+      const projected = points.map(([x,y,z]) =>
+        [cam.cx + x * cam.focal / z, cam.horizonY - y * cam.focal / z]);
+      const [a,b,c] = projected;
+      if ((b[0]-a[0])*(c[1]-a[1]) >= (b[1]-a[1])*(c[0]-a[0])) continue;
+      const depth = points.reduce((sum, p) => sum + p[2], 0) / points.length;
+      panels.push({ face, projected, depth });
+    }
+    ctx.save();
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = clamp(cam.focal / dist * .055, 1, 2.4);
+    for (const { face, projected } of panels.sort((a,b) => b.depth - a.depth)) {
+      ctx.beginPath();
+      for (const [x,y] of projected) ctx.lineTo(x,y);
+      ctx.closePath();
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = face.fill;
+      ctx.fill();
+      ctx.globalAlpha = Math.max(.55, fog);
+      ctx.strokeStyle = face.edge;
+      ctx.stroke();
+      if (face.detail && dist < 65) {
+        const [a,b,c,d] = projected;
+        const stripe = (u, v, h) => {
+          const x = lerp(a[0],d[0],h), y = lerp(a[1],d[1],h);
+          const dx = lerp(b[0],c[0],h) - x, dy = lerp(b[1],c[1],h) - y;
+          ctx.moveTo(x + u*dx, y + u*dy);
+          ctx.lineTo(x + v*dx, y + v*dy);
+        };
+        ctx.save();
+        ctx.beginPath();
+        if (face.detail === 'tread') {
+          for (const h of [.25,.5,.75]) stripe(.08,.92,h);
+          ctx.globalAlpha = .65;
+        } else {
+          stripe(.1,.31,.68);
+          stripe(.69,.9,.68);
+          ctx.lineWidth *= 2;
+          ctx.strokeStyle = '#ffe4ac';
+          ctx.shadowColor = face.edge;
+          ctx.shadowBlur = 6;
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawEnemy(e, cam) {
+    const { mesh, x: wx, y: wy, z: wz } = e;
+    const yaw = e.kind === 'saucer' ? e.spin : e.yaw;
     const dx = wrapDelta(cam.x, wx);
     const dz = wrapDelta(cam.z, wz);
     const distSq = dx * dx + dz * dz;
@@ -2133,9 +2127,7 @@
     const camVerts = new Array(mesh.verts.length);
     for (let i = 0; i < mesh.verts.length; i++) {
       const v = mesh.verts[i];
-      const lx = v[0] * scale;
-      const ly = v[1] * scale;
-      const lz = v[2] * scale;
+      const [lx, ly, lz] = v;
       // Rotate local model by object yaw
       const rx = lx * cosO + lz * sinO;
       const rz = -lx * sinO + lz * cosO;
@@ -2147,10 +2139,12 @@
       camVerts[i] = [cx, wy + ly - cam.y, cz];
     }
 
+    if (mesh.faces) return drawArmor(mesh, camVerts, cam, dist, fog);
+    const color = e.kind === 'missile' ? '#ffbb48' : '#a2ff80';
     ctx.save();
     ctx.strokeStyle = color;
     ctx.globalAlpha = fog;
-    ctx.lineWidth = lineWidth;
+    ctx.lineWidth = 1.75;
     if (crtEnabled && fog > 0.45) {
       ctx.shadowColor = color;
       ctx.shadowBlur = 6 * fog;
@@ -2161,6 +2155,50 @@
       clipAndDrawSegment(camVerts[edge[0]], camVerts[edge[1]], cam);
     }
     ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawLaser(shot, cam) {
+    const head = worldToCamera(shot.x, shot.y, shot.z, cam);
+    const color = shot.fromPlayer ? COLOR_CYAN : COLOR_AMBER_ALERT;
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    // The two emitter trails converge on a single moving hit point.
+    const trail = Math.min(shot.age, shot.fromPlayer ? .2 : .14);
+    for (const side of shot.fromPlayer ? [-1, 1] : [0]) {
+      const offset = side * 1.18;
+      const tail = worldToCamera(
+        shot.x - shot.vx * trail + offset * Math.cos(shot.yaw),
+        shot.y - (shot.fromPlayer ? 1.08 : 0),
+        shot.z - shot.vz * trail - offset * Math.sin(shot.yaw), cam);
+      clipAndDrawSegment(tail, head, cam);
+    }
+    const width = clamp(cam.focal / Math.max(1, head[2]) * .1, 1.6, 5);
+    ctx.strokeStyle = color;
+    ctx.globalAlpha = .22;
+    ctx.lineWidth = width * 4;
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+    ctx.lineWidth = width * 1.9;
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 9;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = '#f5ffff';
+    ctx.lineWidth = width * .65;
+    ctx.stroke();
+    if (head[2] >= NEAR_CLIP) {
+      ctx.fillStyle = '#fff';
+      ctx.shadowBlur = 10;
+      ctx.beginPath();
+      ctx.arc(cam.cx + head[0]*cam.focal/head[2], cam.horizonY - head[1]*cam.focal/head[2],
+        width * 1.4, 0, 2*Math.PI);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.stroke();
+      ctx.fill();
+    }
     ctx.restore();
   }
 
@@ -2316,7 +2354,7 @@
     const cx = viewW * 0.5;
     const cy = cam.horizonY;
     const locked = player.lockedTarget;
-    const color = locked ? '#7dff9e' : '#85ebff';
+    const color = locked ? '#ffcf62' : '#85ebff';
 
     ctx.save();
     ctx.strokeStyle = color;
@@ -2326,12 +2364,14 @@
       ctx.shadowBlur = locked ? 10 : 5;
     }
 
-    // Vertical centerline upper & lower alignment ticks (classic Battlezone periscope)
+    // Short ticks leave the flight path visible.
     ctx.beginPath();
-    ctx.moveTo(cx, cam.hudSplitY + 18);
-    ctx.lineTo(cx, cy - 34);
-    ctx.moveTo(cx, cy + 34);
-    ctx.lineTo(cx, viewH - 22);
+    for (const sign of [-1, 1]) {
+      ctx.moveTo(cx, cy + sign*25);
+      ctx.lineTo(cx, cy + sign*38);
+      ctx.moveTo(cx + sign*34, cy);
+      ctx.lineTo(cx + sign*52, cy);
+    }
     ctx.stroke();
 
     // Reticle center brackets — snaps into locked diamond/box when enemy is in firing line
@@ -2447,7 +2487,10 @@
 
     // Subtle dark header backdrop + crisp divider line
     ctx.save();
-    ctx.fillStyle = 'rgba(8, 10, 26, 1)';
+    const panel = ctx.createLinearGradient(0, 0, 0, hudH);
+    panel.addColorStop(0, '#080a1a');
+    panel.addColorStop(1, '#161737');
+    ctx.fillStyle = panel;
     ctx.fillRect(0, 0, viewW, hudH);
 
     ctx.strokeStyle = COLOR_VIOLET;
@@ -2460,12 +2503,12 @@
     ctx.stroke();
 
     // --- RADAR SCOPE (CENTER) ---
-    ctx.strokeStyle = COLOR_PINK;
+    ctx.strokeStyle = COLOR_CYAN;
     ctx.fillStyle = COLOR_PINK;
     ctx.lineWidth = 1.6;
     if (crtEnabled) {
-      ctx.shadowColor = COLOR_PINK;
-      ctx.shadowBlur = 7;
+      ctx.shadowColor = COLOR_CYAN;
+      ctx.shadowBlur = 5;
     }
 
     // Outer radar ring & inner tick marks
@@ -2473,8 +2516,12 @@
     ctx.arc(cx, radarY, radarR, 0, Math.PI * 2);
     ctx.stroke();
 
-    ctx.strokeStyle = COLOR_VIOLET;
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = '#5271a5';
     ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(cx, radarY, radarR * .53, 0, 2*Math.PI);
+    ctx.stroke();
     ctx.beginPath();
     // Cardinal ticks
     for (let i = 0; i < 4; i++) {
@@ -2491,7 +2538,12 @@
     ctx.stroke();
 
     // Rotating sweep arm
-    ctx.strokeStyle = COLOR_PINK;
+    ctx.fillStyle = '#41dcff38';
+    ctx.beginPath();
+    ctx.moveTo(cx, radarY);
+    ctx.arc(cx, radarY, radarR - 1, radarAngle - Math.PI/2 - .65, radarAngle - Math.PI/2);
+    ctx.fill();
+    ctx.strokeStyle = COLOR_CYAN;
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.moveTo(cx, radarY);
@@ -2522,6 +2574,7 @@
       const scale = dist > 0.001 ? (norm * (radarR - 4)) / dist : 0;
       const bx = cx + camX * scale;
       const by = radarY - camZ * scale;
+      ctx.fillStyle = e.kind === 'tank' ? COLOR_PINK : '#ffbb48';
 
       if (e.pingFlash > 0) {
         const f = e.pingFlash / 0.5;
@@ -2546,25 +2599,35 @@
         ctx.closePath();
         ctx.fill();
       } else {
-        const r = (e.kind === 'supertank' ? 3.2 : 2.6) + (e.pingFlash > 0 ? 1.2 : 0);
+        const r = (e.kind === 'supertank' ? 6 : 5) + (e.pingFlash > 0 ? 1.2 : 0);
         ctx.fillRect(bx - r * 0.5, by - r * 0.5, r, r);
       }
     }
 
     // --- LEFT SIDE: STATUS & THREAT ALERTS ---
     const leftX = Math.max(22, viewW * 0.032, hudInset);
-    const alertFont = Math.max(16, Math.round(viewW * 0.0155));
-    ctx.font = `700 ${alertFont}px "Courier New", monospace`;
+    const labelSize = clamp(hudH * .33, 20, 34);
+    ctx.font = labelSize + 'px Jersey, monospace';
     ctx.textAlign = 'left';
-    ctx.fillStyle = COLOR_PINK;
+    const available = cx - radarR - leftX - 14;
+    const active = shells.filter(s => s.fromPlayer).length;
+    const charge = active >= MAX_PLAYER_SHELLS ? 0 : clamp(1 - player.fireCooldown / PLAYER_FIRE_COOLDOWN, 0, 1);
+    ctx.fillStyle = COLOR_CYAN;
+    ctx.fillText('LASER', leftX, hudH * .31);
+    const start = leftX + ctx.measureText('LASER').width + 10;
+    const cell = Math.min(17, (leftX + available - start) / 10);
+    for (let i = 0; i < 10; i++) {
+      ctx.fillStyle = (i + 1) / 10 <= charge ? COLOR_CYAN : '#313962';
+      ctx.fillRect(start + i*cell, hudH*.15, cell-2, hudH*.15);
+    }
 
     const alerts = [];
     if (mode === 'playing') {
       if (player.blockedTimer > 0) {
-        alerts.push('MOTION BLOCKED BY OBJECT');
+        alerts.push('MOTION BLOCKED');
       }
       if (hasMissile) {
-        alerts.push('MISSILE INCOMING');
+        alerts.unshift('MISSILE INCOMING');
       }
       if (nearestThreat) {
         const dx = wrapDelta(player.x, nearestThreat.x);
@@ -2587,29 +2650,29 @@
       alerts.push('TANK DESTROYED');
       alerts.push('DEPLOYING RESERVE...');
     } else if (mode === 'title') {
-      alerts.push('VECTOR COMBAT SIMULATOR');
-      alerts.push(`HIGH SCORE  ${String(highScore).padStart(6, '0')}`);
+      alerts.push('SYSTEMS ONLINE');
     }
 
     const blinkOn = Math.floor(alertFlashTimer * 5) % 2 === 0;
-    for (let i = 0; i < Math.min(alerts.length, 3); i++) {
+    if (!alerts.length) alerts.push('SCANNING');
+    ctx.font = Math.round(labelSize * .85) + 'px Jersey, monospace';
+    for (let i = 0; i < Math.min(alerts.length, 2); i++) {
       const msg = alerts[i];
       if (msg === 'MISSILE INCOMING' && !blinkOn) continue;
-      ctx.fillStyle = msg === 'BONUS TANK AWARDED' ? COLOR_ICE : COLOR_PINK;
-      ctx.fillText(msg, leftX, hudH * (0.29 + i * 0.29), cx - radarR - leftX - 10);
+      ctx.fillStyle = msg === 'MISSILE INCOMING' ? '#ffbb48' : COLOR_ICE;
+      ctx.fillText(msg, leftX, hudH * (0.60 + i * 0.26), available);
     }
 
     // --- RIGHT SIDE: SCORE, HIGH SCORE, TANK LIVES ---
     const rightX = viewW - leftX;
     ctx.textAlign = 'right';
     ctx.fillStyle = COLOR_PINK;
-    const scoreFont = Math.max(18, Math.round(viewW * 0.017));
-    ctx.font = `700 ${scoreFont}px "Courier New", monospace`;
-    ctx.fillText(`SCORE  ${String(score).padStart(6, '0')}`, rightX, hudH * 0.29);
+    ctx.font = labelSize + 'px Jersey, monospace';
+    ctx.fillText(`SCORE  ${String(score).padStart(6, '0')}`, rightX, hudH * 0.31, available);
 
-    ctx.font = `700 ${Math.max(11, scoreFont - 3)}px "Courier New", monospace`;
-    ctx.fillStyle = '#c393ff';
-    ctx.fillText(`HIGH   ${String(highScore).padStart(6, '0')}   WAVE ${wave}`, rightX, hudH * 0.56);
+    ctx.font = Math.round(labelSize * .8) + 'px Jersey, monospace';
+    ctx.fillStyle = '#c8bbff';
+    ctx.fillText(`HIGH  ${String(highScore).padStart(6, '0')}   WAVE ${wave}`, rightX, hudH * 0.59, available);
 
     // Remaining tank lives icons
     ctx.strokeStyle = COLOR_PINK;
@@ -2731,12 +2794,9 @@
       if (o.rows) {
         drawTower(o, cam, distance);
       } else if (o.mesh) {
-        const yaw = o.kind === 'saucer' ? o.spin : o.yaw;
-        drawWireframeMesh(o.mesh, o.x, o.y, o.z, yaw, cam,
-          o.kind === 'missile' ? '#ffbb48' : '#83ffac', 1.75);
+        drawEnemy(o, cam);
       } else {
-        drawWireframeMesh(MESHES.shell, o.x, o.y, o.z, o.yaw, cam,
-          o.fromPlayer ? '#ccfbff' : '#ff9050', 1.85, o.fromPlayer ? 1 : 1.15);
+        drawLaser(o, cam);
       }
     }
 
@@ -2753,7 +2813,7 @@
 
     ctx.restore();
 
-    // Red HUD overlay strip at top
+    // Radar and instruments
     drawHud(cam);
 
     // Title / Pause / Game Over screen
