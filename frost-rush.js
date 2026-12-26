@@ -12,58 +12,70 @@ const nextButton = document.querySelector('#next');
 const clamp = (x, min, max) => Math.max(min, Math.min(max, x));
 const held = new Map();
 const pressed = key => [...held.values()].includes(key);
+const chainWindow=3;
+const railLength=19;
+const fullGrind=250;
+const pointsPerSecond=1000;
+const multiplier=count=>Math.min(3,1+(count-1)*.5);
 let you, cpu, state = 'ready', elapsed, countdown, last;
 
 // Rows run downhill, with five possible lines from left to right.
 // J ramp, B boost, G grind, T tree, R rock. Each line is a section.
 const tracks = [
   {name:'Sunset Run', difficulty:'Easy', length:1200, speed:24, accuracy:.57,
+    opening:'Start straight on the pink ramp. Steer far right while spinning, grind the rail, then stay far right for the next ramp.',
     sky:['#4337ad','#9376f6','#ff93bc','#ffcc8f','#fff1bd'],
     rows:`
     .J.B. T..RG G.T.J .B.G. RJ..T ..G.R
     B.TJ. .G.R. T.J.B .R..G B.TG. J.R.T
-    .G.B. T.J.G GR.T. .BT.J R.G.. .J.TB
+    .G.B. T.J.G GR.T. .BTJJ R.G.. .J.TB
     T.R.G .GB.T J.TR. BG..J .T.GB .RJ.T`},
   {name:'Pine Pass', difficulty:'Medium', length:1800, speed:24.5, accuracy:.64,
+    opening:'Aim just right of center for the ramp. Cross left in the air to the rail just left of center. After the grind, go far left for the ramp.',
     sky:['#09519b','#169adc','#7fe9ff','#ffe7aa','#fffdec'],
     rows:`
     TB.JT .GT.R J.T.B RT.G. .TJ.R B.T.G
-    T.RJT .GT.B R.JT. G..TR .BT.J TR.G.
+    T.RJT .GT.B R.JT. G..TR .BTJJ TR.G.
     TJ.BT R.G.T B.TJR .TG.R JTR.B .BRGT
     GT.J. .RJ.T TB.RG R.GT. TJ.RB G.T.R
-    .TR.J B.GT. R.TJB .GR.T TB.JR G.TR.
-    R.T.G JT.BT .GTR. RJ.TB T.G.R .BJ.T`},
+    .TRGJ B.GT. R.TJB .GR.T TB.JR G.TR.
+    RJT.G JT.BT .GTR. RJ.TB T.G.R .BJ.T`},
   {name:'Rail Canyon', difficulty:'Hard', length:2400, speed:25, accuracy:.72,
+    opening:'Chain three grinds. Ride straight onto the first rail, move far left for the second, then steer to the center for the third.',
+    opener:'GGG',
     sky:['#402081','#c3468e','#ff7343','#ffb357','#fff1a0'],
     rows:`
     .GTRB G.RT. R.GBT .TRG. BT.GR RG.TJ .GRT. J.TRB
-    TBG.R R.T.G .JTGR G.TRB RG.T. TR.GB B.TJG RTG.B
-    .GRTJ GR.TB TJ.G. R.BTG .TGRB JT.RG .GTR. BRT.G
-    GT.RB R.GT. .JRTG TB.GT G.RBT RGT.J .BTRG .TJG.
+    TBG.R R.T.G .JTGR GGTRB RG.T. TR.GB B.TJG RTG.B
+    .GRTJ GR.TB TJ.G. R.BTG .TGRB JT.RG .GTR. BRTJG
+    GT.RB R.GT. .JRTG TBJGT G.RBT RGT.J GBTRG .TJG.
     BT.GR .G.RT GT.BR RJ.TG .TRGB TG.R. J.RTG RG.BT
     TB.GR GTR.J .GRBT R.GT. JT.RG .BGT. RG.TB .TGRJ
-    G.RTB TB.GR RGT.J .RJBT`},
+    G.RTB TBJGR RGT.J .RJBT`},
   {name:'Glacier Drop', difficulty:'Expert', length:3000, speed:25.5, accuracy:.84,
+    opener:'JJG',
+    opening:'Ride straight up the first ramp. Steer just right of center for a second ramp, then go far right to catch the rail.',
     sky:['#071c54','#125f9e','#44cbc6','#b9fff1','#ecfbff'],
     rows:`
-    TJ.RB R.TJG BRT.G .GTRJ TRJ.B G.RTB RT.JR J.TBG .BRJT TRG.J
+    TJ.RB R.TJG BRT.G .GTRJ TRJ.B G.RTB RTGJR J.TBG .BRJT TRG.J
     R.JTB TGR.B JR.TG .TRJB B.GTR RJ.TB TG.RJ RBT.J GRT.B .JTRG
-    BJ.TR .RTJG TJ.BR G.TJR TR.BJ RGT.J JT.RB T.GJR .BTRG JRT.B
+    BJ.TR .RTJG TJ.BR G.TJR TR.BJ RGT.J JT.RB T.GJR .BTRG JRTJB
     T.RJG RJT.B .GTJR TB.RJ JR.GT B.TRG .RJTB TG.JR R.BTJ J.GTR
     RBT.G TJ.RJ GT.BR R.JTG .TRJB G.RJT BJT.R RTG.J TJ.BR R.GTJ
     .JRTG TR.BJ G.TJR RJT.B B.GRJ .TJR. G.RTB TRJ.G J.TRB RBG.T
     TG.RJ JRT.B B.TJG .RJTG RGT.J TJ.RB GTR.J RB.JT J.TGR TR.JB`},
   {name:'Midnight Peak', difficulty:'Extreme', length:3600, speed:26, accuracy:.94,
+    opening:'Take the ramp straight ahead, steer to the center rail, then head far left as soon as the grind ends to hit the next ramp.',
     sky:['#050725','#12185d','#4446aa','#b579ff','#ff99cf'],
     rows:`
     TJBRG R.GTT JTR.B TBGR. RGTJR .JTRB TBRJG G.RTT RJTGB .TGJR BTR.J
-    RJBTT GTR.B .TGRJ JRTBG TB.RT RGT.J TJRB. .BJTR GTJRT RB.TG T.RJB
+    RJBTT GTR.B .TGRJ JRTBG TBJRT RGT.J TJRB. .BJTR GTJRT RB.TG T.RJB
     .GTJR JRBTG TR.GB RTJTR BG.TR TJ.RG RBTJT G.RTB .JTRG RJT.B TBGJR
     JTR.G .RBJT GTJRB TR.GT BJTR. RG.TJ TRTBG J.RGT TBJ.R GTRJB .TGRB
     RTJ.G TJGRB R.GTT JBT.R TRJBG .GRTJ BTRGT RJ.TB GT.RJ TRB.J JRGTT
-    G.RJT TBRJG .RTGB JTR.T RGJBT TR.JG B.GTR TJRTB GTR.J .BTJR RGTJB
+    G.RJT TBRJG .RTGB JTRGT RGJBT TR.JG B.GTR TJRTB GTR.J .BTJR RGTJB
     TBJTR .GTRB RTGJT JTR.B GR.TJ TBGRJ RJ.TG .TRJB BGT.R TJRGT R.BTJ
-    JTG.R RBTJG TGR.B .JTRG GTBRJ TR.GB RJTJG B.RTT .GTJR JTRGB TJ.RB`}
+    JTG.R RBTJG TGR.B .JTRG GTBRJ TR.GB RJTJG BJRTT .GTJR JTRGB TJ.RB`}
 ];
 let level, track, finish, timePoints, course;
 function loadCourse(index) {
@@ -71,8 +83,13 @@ function loadCourse(index) {
   track=tracks[index];
   document.querySelector('#track').textContent=track.name;
   finish=track.length;
-  timePoints=Math.round(finish/15)*100;
+  timePoints=Math.round(finish/15)*pointsPerSecond;
   document.querySelector('#budget').textContent=timePoints.toLocaleString('en-US');
+  document.querySelector('#routeTitle').textContent=track.name+' opener';
+  const opener=track.opener ?? 'JGJ';
+  const total=[...opener].reduce((sum,kind,i)=>sum+(kind==='G'?fullGrind:400)*multiplier(i+1),0);
+  document.querySelector('#routeScore').textContent='+'+total.toLocaleString('en-US');
+  document.querySelector('#route').textContent=track.opening+(opener.includes('J')?' Hold X or TRICK for a 720° on both ramps.':'');
   const rows=track.rows.trim().split(/\s+/);
   // Leave room for the final landing before the finish gate.
   const spacing=index===0 ? 49 : (finish-90)/(rows.length-1);
@@ -99,7 +116,8 @@ function chooseLevel(index) {
 
 function rider(x) {
   return {x, z:0, vx:0, speed:0, time:0, tricks:0, boost:0, stun:0,
-    air:0, duration:0, spin:0, rail:0, flash:0, next:0, target:0};
+    chain:0, chainLeft:0, bestChain:0,
+    air:0, duration:0, spin:0, rail:null, flash:0, next:0, target:0};
 }
 function reset() {
   you = rider(-3.5);
@@ -110,6 +128,14 @@ function reset() {
 function notice(r, label) {
   r.label = label;
   r.flash = 1;
+}
+function award(r,move,base) {
+  r.chain++;
+  r.bestChain=Math.max(r.bestChain,r.chain);
+  r.chainLeft=chainWindow;
+  const points=Math.round(base*multiplier(r.chain));
+  r.tricks+=points;
+  notice(r,move+' +'+points);
 }
 function launch(r, duration) {
   if(r===cpu) r.doSpin=Math.random()<spinChance(track,rival);
@@ -123,6 +149,29 @@ function height(r) {
 function jump() {
   if (state === 'race' && !you.time && !you.air && !you.rail && !you.stun) launch(you, .82);
 }
+function checkRails(r,previousZ) {
+  if (r.rail) {
+    if (r.z>=r.rail.end) {
+      award(r,'GRIND',fullGrind*r.rail.fraction);
+      r.rail=null;
+    }
+    return;
+  }
+  if (r.air || r.stun) return;
+  // The course cursor has already passed the starts of any rails beside us.
+  for (let i=r.next-1;i>=0;i--) {
+    const o=course[i];
+    const end=o.z+railLength;
+    if (end<=r.z) break;
+    if (o.kind!=='G' || Math.abs(r.x-o.x)>=1.25) continue;
+    const fraction=previousZ<=o.z ? 1 : (end-r.z)/railLength;
+    r.rail={end,fraction};
+    r.x=o.x;
+    r.vx=0;
+    notice(r,'GRIND '+Math.round(fraction*100)+'%');
+    return;
+  }
+}
 function hit(r,o) {
   const dx = Math.abs(r.x-o.x);
   if (o.kind === 'R' || o.kind === 'T') {
@@ -132,19 +181,16 @@ function hit(r,o) {
       r.speed *= .28;
       r.stun = .72;
       r.boost = r.air = r.spin = 0;
+      r.chain = r.chainLeft = 0;
       notice(r,'WIPEOUT!');
     }
-  } else if (!r.air && dx < (o.kind === 'G' ? 1.25 : 1.7)) {
+  } else if (!r.air && dx<1.7) {
     if (o.kind === 'J') {
       launch(r,1.32);
       notice(r,r===you ? 'HOLD X TO SPIN' : 'AIR!');
-    } else if (o.kind === 'G') {
-      r.rail = o.z+19;
-      r.x = o.x;
-      r.vx = 0;
-      notice(r,'GRIND');
-    } else {
+    } else if (o.kind === 'B') {
       r.boost = 2;
+      if(r.chain) r.chainLeft=chainWindow;
       notice(r,'BOOST!');
     }
   }
@@ -167,6 +213,8 @@ function autopilot(r) {
 }
 function update(r,dt) {
   if (r.time) return;
+  r.chainLeft=Math.max(0,r.chainLeft-dt);
+  if(!r.chainLeft) r.chain=0;
   for (const prop of ['flash','stun','boost']) r[prop] = Math.max(0,r[prop]-dt);
   const steer = r===cpu ? autopilot(r) :
     11*(Number(pressed('ArrowRight'))-Number(pressed('ArrowLeft')));
@@ -176,32 +224,25 @@ function update(r,dt) {
     r.vx += ((r.stun ? 0 : steer)-r.vx)*dt*11;
     r.x = clamp(r.x+r.vx*dt,-8.6,8.6);
   }
+  const previousZ=r.z;
   r.z += dt*r.speed;
   if (r.air) {
     if (r===cpu ? r.doSpin : pressed('KeyX')) r.spin += Math.min(dt,r.air);
     r.air = Math.max(0,r.air-dt);
     if (!r.air) {
       const turns = Math.floor(r.spin/.56);
-      const points = r.bonus ? 100+turns*150 : 0;
-      if (points) {
-        r.tricks += points;
-        notice(r,(turns ? turns*360+'°' : 'AIR')+' +'+points);
-      }
+      if (r.bonus) award(r,turns ? turns*360+'°' : 'AIR',100+turns*150);
       r.spin = 0;
     }
   }
-  if (r.rail && r.z>=r.rail) {
-    r.rail = 0;
-    r.tricks += 250;
-    notice(r,'GRIND +250');
-  }
   while (course[r.next]?.z<=r.z) hit(r,course[r.next++]);
+  checkRails(r,previousZ);
   if (r.z>=finish) {
     r.time = Math.round((elapsed-(r.z-finish)/r.speed)*100)/100;
     r.z = finish;
   }
 }
-const pace = r => Math.max(0,timePoints-Math.round(r.time*100));
+const pace = r => Math.max(0,timePoints-Math.round(r.time*pointsPerSecond));
 const score = r => pace(r)+r.tricks;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 let victoryTime = 0;
@@ -215,7 +256,8 @@ function results() {
   menu.classList.toggle('victory',diff>0);
   message.innerHTML = (diff>0?'<div class="winner">YOU WIN!</div>':diff<0?rival.name+' WINS':'TIE!')+
     '<table><tbody><tr><th></th><th>Time</th><th>Pace</th><th>Tricks</th><th>Total</th></tr>'+
-    row('YOU',you)+row(rival.name,cpu)+'</tbody></table>';
+    row('YOU',you)+row(rival.name,cpu)+'</tbody></table>'+
+    '<div class="best">BEST CHAIN &nbsp; '+you.bestChain+' TRICK'+(you.bestChain===1?'':'S')+'</div>';
   message.querySelector('tr:last-child').style.color=rival.color;
   menu.classList.add('full');
   go.textContent = 'RACE AGAIN';
@@ -444,8 +486,8 @@ function drawWorld(preview=false) {
   }
   for(const o of course) {
     if(o.z>=you.z+160) continue;
-    if(o.kind==='G' && o.z+19>you.z-5) {
-      items.push({...o,z:Math.max(o.z,you.z-4.9),end:o.z+19});
+    if(o.kind==='G' && o.z+railLength>you.z-5) {
+      items.push({...o,z:Math.max(o.z,you.z-4.9),end:o.z+railLength});
     } else if(o.z>you.z-5) items.push(o);
   }
   if(you.z>finish-160) items.push({x:0,z:finish,kind:'end'});
@@ -551,6 +593,12 @@ function draw() {
   box(101,24,182,4,'#444377');
   box(101,24,182*you.z/finish,4,ice);
   box(99+182*cpu.z/finish,22,4,8,rival.color);
+  if (state==='race' && you.chain) {
+    const color=you.chain>=5?'#ffde6a':ice;
+    box(117,32,150,25,ink);
+    label(you.chain+' CHAIN   '+multiplier(you.chain)+'x   NEXT '+multiplier(you.chain+1)+'x',192,48,16,color);
+    box(119,52,146*you.chainLeft/chainWindow,3,color);
+  }
   if(state==='count' || (state==='race' && elapsed<.65)) {
     label(state==='count'?Math.ceil(countdown):'GO!',192,138,64);
   }
@@ -659,6 +707,20 @@ document.querySelector('#race').onclick=()=>{
   start();
 };
 nextButton.onclick=()=>{ chooseLevel(level+1); start(); };
+for(const button of document.querySelectorAll('.help')) {
+  button.onclick=()=>{
+    suspend();
+    const title=document.querySelector('#guideTitle');
+    title.focus({preventScroll:true});
+    title.scrollIntoView();
+  };
+}
+document.querySelector('#guideBack').onclick=()=>{
+  const target=catalog.hidden ? go : document.querySelector('#race');
+  target.focus({preventScroll:true});
+  if(catalog.hidden) window.scrollTo(0,0);
+  else canvas.scrollIntoView({block:'center'});
+};
 go.onclick=start;
 pause.onclick=()=>{
   pause.blur();
