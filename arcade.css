@@ -43,6 +43,12 @@ h1 {
   letter-spacing: .25em;
   text-indent: .25em;
 }
+#guest-games {
+  margin-top: 1.4em;
+  letter-spacing: .12em;
+  text-indent: .12em;
+  white-space: nowrap;
+}
 .subtitle::before, .subtitle::after {
   content: "";
   width: 2.1em;
@@ -83,7 +89,7 @@ nav a {
 .teeter { --art: url("assets/teeter-tower.webp") }
 .teeter h2 { font-size: 12cqi }
 .firefly h2 { font-size: 12cqi }
-h2 {
+nav h2 {
   margin: .32em 0 .24em;
   font: 400 14cqi/1 var(--pixel);
 }
