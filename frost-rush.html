@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frost Rush • Backyard Boys Club</title>
+<style>
+* { box-sizing:border-box }
+body { margin:0; color:white; font:15px/1.45 system-ui,sans-serif }
+main { width:min(96%,920px,calc(130vh - 225px)); min-width:min(96%,360px); margin:1vh auto; text-align:center }
+.tracks { display:flex; align-items:center; gap:8px; margin-bottom:6px; font:20px var(--pixel) }
+#remaining { margin-left:auto }
+#setup { font-size:18px; padding:4px 10px }
+main:has(#catalog:not([hidden])) { width:min(96%,1100px) }
+main:has(#catalog:not([hidden])) header { display:grid; grid-template-columns:1fr auto 1fr }
+header .back-link { justify-self:start }
+#cancel { justify-self:end }
+.game header button[hidden] { display:none }
+#catalog { text-align:left; padding:0 1% }
+#catalog h2 { font:clamp(24px,3vw,34px)/1 var(--pixel); margin:.65em 0 .4em; text-transform:uppercase }
+#catalog h2 span { color:var(--accent); margin-right:8px }
+#courses,#rivals { display:grid; gap:clamp(8px,1vw,14px); grid-template-columns:repeat(5,1fr) }
+#rivals { grid-template-columns:repeat(3,1fr) }
+#catalog .choice {
+  position:relative; text-align:left; min-width:0; overflow:hidden; padding:0;
+  border:2px solid #424e83; background:#090f33; border-radius:9px; color:white;
+  touch-action:manipulation; font-size:clamp(21px,2.2vw,28px)
+}
+#catalog .choice:hover { border-color:white }
+#catalog .choice[aria-pressed=true] {
+  border-color:var(--accent); background:#142954; box-shadow:0 0 14px #79caff40
+}
+#catalog .choice[aria-pressed=true]::after {
+  content:'✓'; position:absolute; top:5px; right:5px; background:var(--accent); color:var(--night);
+  font:bold 15px/21px system-ui; text-align:center; width:21px; border-radius:50%
+}
+.info { display:block; padding:8px }
+.detail { display:block; color:#cad5f6; font:600 clamp(11px,1vw,13px)/1.5 system-ui }
+.stats { display:flex; justify-content:space-between; gap:3px; margin-top:7px; padding-top:6px; border-top:1px solid #ffffff33; text-align:center }
+.stats span { font-size:19px }
+.stats small { display:block; font:11px system-ui; color:#cad5f6 }
+#rivals button { display:flex; align-items:center }
+#rivals canvas { width:23%; max-width:72px; margin:8px }
+#catalog:not([hidden]) + #gameplay {
+  display:flex; align-items:center; justify-content:center; gap:4%;
+  margin:14px 1% 0; padding-top:12px; border-top:2px solid #424e83
+}
+#catalog:not([hidden]) + #gameplay > :is(.tracks,.controls,p),
+#catalog:not([hidden]) + #gameplay #menu, #catalog[hidden] + #gameplay #launch { display:none }
+#catalog:not([hidden]) + #gameplay section { width:clamp(340px,54vh,600px) }
+#launch { display:grid; justify-items:center; gap:12px }
+#match { font:clamp(18px,2.5vw,28px)/1 var(--pixel) }
+#race { background:var(--accent); color:var(--night); padding:8px 18px; white-space:nowrap }
+@media(min-width:851px) {
+  #catalog h2 { font-size:26px; margin:10px 0 6px }
+  #courses canvas { aspect-ratio:2.15; object-fit:cover; object-position:center 60% }
+  #rivals canvas { max-width:54px; margin:5px 10px }
+  .info { padding:5px 8px }
+  .stats { margin-top:4px; padding-top:3px }
+}
+@media(max-width:850px){
+  #courses { grid-template-columns:repeat(2,1fr) }
+  #courses .choice:last-child { grid-column:1/-1; display:flex; align-items:center }
+  #courses .choice:last-child canvas { width:49% }
+  #courses .choice:last-child .info { flex:1 }
+  #courses .choice:last-child::after { left:5px; right:auto }
+  #catalog:not([hidden]) + #gameplay { flex-direction:column; gap:10px }
+  #catalog:not([hidden]) + #gameplay section { width:min(100%,520px) }
+  #launch { display:flex; width:min(100%,520px); justify-content:space-between }
+  #rivals { grid-template-columns:1fr }
+  #rivals canvas { width:48px }
+  #race { font-size:20px; padding:8px }
+  .info { padding:6px }
+  .stats small { font-size:10px }
+}
+#next { font:inherit; padding:4px 10px }
+#menu.full #go { padding-inline:10px }
+header { justify-content:space-between; margin-bottom:8px }
+h1 { margin:0; text-transform:uppercase }
+button { cursor:pointer; background:#0b153d; color:white; font:24px/1 var(--pixel); border:2px solid var(--accent); border-radius:5px; padding:8px; touch-action:none }
+button:active,button.held,#go { background:var(--accent); color:var(--night) }
+:focus-visible { outline:3px solid white; outline-offset:2px }
+section { position:relative; container-type:inline-size; border:3px solid var(--accent); border-radius:9px; overflow:hidden }
+canvas { width:100%; display:block; image-rendering:pixelated }
+#menu { position:absolute; inset:auto 0 3%; margin:auto; width:fit-content; max-width:96%; background:#05103af5; border-radius:6px; padding:1% 4%; font:clamp(18px,3vw,28px)/1 var(--pixel) }
+#menu.full { bottom:50%; transform:translateY(50%); width:min(440px,96%); padding:2% }
+#go { margin:5px auto; padding:4px 20px; font-size:inherit }
+#menu.victory {
+  bottom:4%; transform:none; width:min(92%,480px); padding:1% 2%;
+  border:3px solid #ffda67; box-shadow:0 4px #bc592d,0 0 24px #ffac4944;
+  font-size:min(5.3cqw,30px);
+}
+.winner {
+  color:#ffef90; font-size:min(13cqw,100px); line-height:.95;
+  text-shadow:0 .05em #fa842e,0 .09em #9c364d; letter-spacing:.04em;
+}
+#menu.victory #go { background:#ffda67; border-color:#fff3a6; margin:1% auto }
+@media(prefers-reduced-motion:no-preference) {
+  .winner { animation:cheer .55s ease-out }
+  @keyframes cheer {
+    0% { transform:scale(.5) }
+    55% { transform:scale(1.12) rotate(-3deg) }
+  }
+}
+table { width:100%; margin:6px 0; font:inherit }
+td,th { padding:1px; font-weight:400 }
+tr:nth-child(2),b { color:var(--accent) }
+tr:nth-child(3) { color:#ff9181 }
+.controls { display:flex; gap:6px; margin:8px auto; user-select:none }
+.controls button { flex:1; min-height:46px }
+p { margin:6px auto; max-width:68ch; font-size:clamp(13px,2vw,15px) }
+@media(max-width:560px){
+  #menu:not(.full) { padding:0 5px; bottom:1% }
+  #menu:not(.full) #message { display:none }
+  #go { margin:4px auto }
+}
+@media(max-width:440px){ .game header { gap:3px } .controls button { font-size:19px; padding:4px } }
+</style>
+<link rel="stylesheet" href="club.css?v=frost1">
+</head>
+<body class="game frost">
+<main>
+<header>
+  <a class="back-link" href="./index.html">&larr; Arcade</a>
+  <div><h1>Frost Rush</h1><span class="byline">by rwendo</span></div>
+  <button id="pause" hidden disabled>Pause</button>
+  <button id="cancel" hidden>Back</button>
+</header>
+<div id="catalog">
+  <h2 id="courseTitle"><span>01</span>Pick a track</h2>
+  <div id="courses" role="group" aria-labelledby="courseTitle"></div>
+  <h2 id="rivalTitle"><span>02</span>Pick a rival</h2>
+  <div id="rivals" role="group" aria-labelledby="rivalTitle"></div>
+</div>
+<div id="gameplay">
+<div class="tracks">
+  <button id="setup">Setup</button>
+  <span id="track"></span>
+  <span id="remaining"></span>
+</div>
+<section>
+  <canvas id="slope" width="384" height="288" aria-label="Downhill race. You wear blue."></canvas>
+  <div id="menu"><div id="message" aria-live="polite"></div><button id="go">START RACE</button> <button id="next" hidden>NEXT LEVEL</button></div>
+</section>
+<div id="launch"><span id="match" aria-live="polite"></span><button id="race">START RACE</button></div>
+<div class="controls">
+  <button data-key="ArrowLeft" aria-label="Steer left">◀</button>
+  <button data-key="ArrowRight" aria-label="Steer right">▶</button>
+  <button data-key="Space">JUMP</button>
+  <button data-key="KeyX">TRICK</button>
+</div>
+<p><b>← →</b> steer &nbsp; <b>Space</b> jump &nbsp; <b>Hold X</b> to spin in the air &nbsp; <b>P</b> pause</p>
+<p>Ride over pink ramps to launch, line up with violet rails to grind and hit green arrows for speed. Jump rocks and steer clear of trees.</p>
+<p>Earn 100 for a ramp jump or rock clear, 150 per full spin on those jumps and 250 per grind. Start with <span id="budget"></span> time points and lose 100 per second. Highest combined score wins.</p>
+</div>
+</main>
+<script src="frost-rush.js"></script>
+</body>
+</html>

@@ -121,3 +121,4 @@ nav a:is(:hover,:focus-visible) strong {
   nav { grid-template-columns: repeat(2, 1fr); max-width: 610px }
 }
 .chase { --art: url("assets/chicken-chase.webp") }
+.frost { --art: url("assets/frost-rush.webp") }
