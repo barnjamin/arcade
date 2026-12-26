@@ -77,3 +77,4 @@ body.game:has(.arcade-shell) {
   font-size: clamp(17px, 9cqi, 24px);
   margin-bottom: .5em;
 }
+.chase { --accent: #ff994c }
